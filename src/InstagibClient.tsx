@@ -25,6 +25,7 @@ import { StatsModal } from './panels/Stats';
 import { LeaderboardModal } from './panels/Leaderboard';
 import { RankedModal } from './panels/Ranked';
 import { WeeklyChallengeModal } from './panels/WeeklyChallenge';
+import { ReplaysModal } from './panels/Replays';
 import { AdminModal } from './panels/AdminPanel';
 import { fmtChallengeTime, type WeeklyChallengeMe } from './panels/shared';
 import { MenuBackdropView } from './menu/MenuBackdropView';
@@ -59,6 +60,7 @@ import {
   type RankedResult,
 } from './game/net';
 import { withLegacyFromLooks } from './game/look-runtime';
+import { saveMatchReplay } from './game/replay-store';
 import { itemDef } from './game/items/catalog';
 import { QUALITY_LABEL, STRANGE_RANKS, TIER_META, qualityPrefix, strangeRank } from './game/items/types';
 import { qualityTone } from './economy/display';
@@ -142,6 +144,25 @@ export type MatchConfig =
 function defaultServerUrl(): string {
   if (typeof window === 'undefined') return 'ws://localhost:8787/ws/instagib';
   return gameServerUrl();
+}
+
+// Keep the just-finished match in the local Replay library. Called at match end
+// and on a mid-match leave; the engine hands out each match's recording exactly
+// once, so the two paths can never save the same game twice.
+function persistMatchReplay(game: Game) {
+  const snap = game.exportMatchReplay();
+  if (!snap) return;
+  void saveMatchReplay(snap.replay, {
+    mapId: snap.mapId,
+    mode: snap.mode,
+    won: snap.won,
+    kills: snap.kills,
+    deaths: snap.deaths,
+    durationMs: snap.durationMs,
+    actors: snap.actors,
+    name: snap.name,
+    challenge: snap.challenge,
+  }).catch(() => undefined);
 }
 
 const SETTINGS_KEY = 'instagib-settings-v2';
@@ -617,6 +638,7 @@ function GameView({
     // results overlay. Offline navigates from the overlay buttons; online shows
     // the results podium, then continues to the server-driven map vote.
     const game = new Game(canvas, listener, (result) => {
+      persistMatchReplay(game);
       setEndResult(result);
       if (isChallenge) {
         // Weekly challenge: submit the speedrun (win time, or kills on a loss) to
@@ -755,6 +777,9 @@ function GameView({
     exitFullscreen();
     const game = gameRef.current;
     const r = game?.getStats() ?? null;
+    // Leaving mid-match still keeps the part you played (it is one save per
+    // match: the results screen has already exported a finished one).
+    if (game) persistMatchReplay(game);
     // A weekly-challenge run only counts when it FINISHES (match-end); leaving
     // mid-run abandons it. Other matches submit the partial run to career stats.
     if (!isChallenge && reportsOwnStats && r && game?.hasRecordableStats()) {
@@ -3222,6 +3247,7 @@ function Lobby({
   const [rankedStatus, setRankedStatus] = useState<RankedStatus | null>(null);
   const [rankedRooms, setRankedRooms] = useState<RankedRoom[]>([]);
   const [weeklyOpen, setWeeklyOpen] = useState(false);
+  const [replaysOpen, setReplaysOpen] = useState(false);
   // Selected online game mode for Quick Match + Create Match (FFA / Duel / TDM).
   const [selectedMode, setSelectedMode] = useState<GameMode>(DEFAULT_GAME_MODE);
   // Live menu presence + global chat (pushed over the lobby socket).
@@ -3626,6 +3652,7 @@ function Lobby({
                   Challenges
                 </MenuLink>
                 <MenuLink onClick={() => setLeaderboardOpen(true)}>Leaderboard</MenuLink>
+                <MenuLink onClick={() => setReplaysOpen(true)}>Replays</MenuLink>
                 <MenuLink onClick={() => openSettingsAt('controls')}>Settings</MenuLink>
               </div>
 
@@ -3807,6 +3834,7 @@ function Lobby({
         />
       )}
       {leaderboardOpen && <LeaderboardModal onClose={() => setLeaderboardOpen(false)} />}
+      {replaysOpen && <ReplaysModal settings={settings} onClose={() => setReplaysOpen(false)} />}
       {rankedOpen && (
         <RankedModal
           account={account}

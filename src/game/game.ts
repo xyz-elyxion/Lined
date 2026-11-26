@@ -191,6 +191,22 @@ export type MatchResult = {
 };
 export type MatchEndListener = (result: MatchResult) => void;
 
+// A whole-match replay for the local Replay library (see replay-store.ts).
+// Every game mode records through MatchRecorder for Play of the Match, so this
+// is that same recording, exported + encoded once per match.
+export type MatchReplaySnapshot = {
+  replay: Uint8Array;
+  mapId: string;
+  mode: GameMode | 'ranked';
+  won: boolean;
+  kills: number;
+  deaths: number;
+  durationMs: number;
+  actors: number;
+  name: string;
+  challenge: boolean;
+};
+
 // Multiplayer-only lifecycle signals the client surfaces outside the HUD
 // (e.g. "couldn't join — lobby is gone/full" → bounce back to the menu). Map
 // changes are shown in-game via a HUD banner, not through this channel.
@@ -498,6 +514,9 @@ export class Game {
   // moment and replay it cinematically before the results screen. All captured
   // client-side, so it works offline-vs-bots and online (no server changes).
   private recorder = new MatchRecorder();
+  // One whole-match replay export per match (exportMatchReplay) — the results
+  // screen and a later mid-match leave must not save the same game twice.
+  private replayExported = false;
   private replay: ReplayPlayer | null = null;
   private replaySegments: ReplaySegment[] = [];
   private replaySegIdx = 0;
@@ -948,6 +967,7 @@ export class Game {
     this.killcam = null;
     this.localRespawnInvuln = 0;
     this.recorder.reset();
+    this.replayExported = false; // the practice run never became a real match
     this.medals = new MedalTracker();
     this.streaks.clear();
     this.killfeed.length = 0;
@@ -2231,6 +2251,7 @@ export class Game {
     // defensively (no-op if not playing) so a fresh match starts clean.
     this.finishPlayOfMatch();
     this.recorder.reset();
+    this.replayExported = false; // a new match begins on the winning map
     // New match on the winning map: reset local medal/streak + per-run stats
     // (server resets the authoritative scoreboard; HUD reads it from snapshots).
     // Done AFTER handleVoteStart already submitted the finished match's stats.
@@ -3802,6 +3823,35 @@ export class Game {
   // would inflate totalGames and pollute win-rate / K-D-per-game (#4).
   hasRecordableStats(): boolean {
     return this.playerFrags > 0 || this.playerDeaths > 0 || this.playerShotsFired > 0;
+  }
+
+  // The whole match as a portable replay for the local Replay library. Works
+  // for every mode (offline vs bots, practice, weekly challenge, online FFA /
+  // TDM / Duel / Ranked) because the Play-of-the-Match recorder runs in all of
+  // them. Returns null for the training range, a spectator POV, a match with
+  // nothing recorded, or a second call for the same match.
+  exportMatchReplay(): MatchReplaySnapshot | null {
+    if (this.replayExported || this.spectator || this.training) return null;
+    if (this.recorder.durationSec <= 0 || this.recorder.frames.length === 0) return null;
+    // Bounced through a lobby without firing or dying: not a game worth keeping.
+    if (this.playerFrags <= 0 && this.playerDeaths <= 0 && this.playerShotsFired <= 0) return null;
+    const won = this.net ? this.wonLastMatch : this.matchWon;
+    const mapId = mapIdOf(this.map);
+    const durationMs = Math.round(this.recorder.durationSec * 1000);
+    const data = this.recorder.export('you', mapId, won);
+    this.replayExported = true;
+    return {
+      replay: encodeReplay(data),
+      mapId,
+      mode: this.getMatchModeTag(),
+      won,
+      kills: this.playerFrags,
+      deaths: this.playerDeaths,
+      durationMs,
+      actors: this.recorder.profiles.size,
+      name: this.playerName,
+      challenge: this.challenge,
+    };
   }
 
   // Weekly-challenge result for the client to submit: the score (won → run time;

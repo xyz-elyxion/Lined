@@ -214,8 +214,8 @@ export function WeeklyChallengeModal({
       {watch && (
         <ReplayViewerOverlay
           key={watch.id} // fresh canvas per replay (the viewer force-loses its context on dispose)
-          playerId={watch.id}
-          playerName={watch.name}
+          source={{ kind: 'weekly', playerId: watch.id }}
+          title={`${watch.name}'s run`}
           settings={settings}
           onClose={() => setWatch(null)}
         />

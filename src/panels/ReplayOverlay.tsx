@@ -6,22 +6,34 @@ import { useModalStack } from '../deck-core';
 import { DeckButton, SegButton, UtilButton } from '../deck';
 import { ReplayViewer, type ReplayViewerState } from '../game/replay-viewer';
 import { decodeReplay, type ReplayData } from '../game/replay-codec';
+import { loadSavedReplay } from '../game/replay-store';
 import { fmtChallengeTime } from './shared';
 
-// Full-screen rewatch of a weekly-challenge run (first-person, scrubbable).
+// Full-screen rewatch (first-person, scrubbable): a weekly-challenge run from the
+// server, or any match saved in this browser's Replay library.
 const REPLAY_SPEEDS = [0.5, 1, 2] as const;
 
+// Where the replay comes from: a stored weekly-challenge run (server) or one
+// of this browser's saved matches (replay-store).
+export type ReplayViewerSource =
+  | { kind: 'weekly'; playerId: string }
+  | { kind: 'local'; replayId: string };
+
 export function ReplayViewerOverlay({
-  playerId,
-  playerName,
+  source,
+  title,
   settings,
   onClose,
 }: {
-  playerId: string;
-  playerName: string;
+  source: ReplayViewerSource;
+  title: string; // what the top bar shows after "Replay"
   settings: Settings;
   onClose: () => void;
 }) {
+  // Primitives, so the viewer effect rebuilds only when the SOURCE changes (not
+  // on every parent re-render that recreates the object literal).
+  const sourceKind = source.kind;
+  const sourceId = source.kind === 'weekly' ? source.playerId : source.replayId;
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<ReplayViewer | null>(null);
@@ -56,15 +68,21 @@ export function ReplayViewerOverlay({
     let viewer: ReplayViewer | null = null;
     (async () => {
       try {
-        const res = await apiFetch(
-          `/api/challenge/weekly/replay?player=${encodeURIComponent(playerId)}`,
-          { credentials: 'same-origin' },
-        );
-        if (!res.ok) throw new Error('unavailable');
-        const buf = await res.arrayBuffer();
+        const bytes =
+          sourceKind === 'weekly'
+            ? await (async () => {
+                const res = await apiFetch(
+                  `/api/challenge/weekly/replay?player=${encodeURIComponent(sourceId)}`,
+                  { credentials: 'same-origin' },
+                );
+                if (!res.ok) throw new Error('unavailable');
+                return new Uint8Array(await res.arrayBuffer());
+              })()
+            : await loadSavedReplay(sourceId);
+        if (!bytes) throw new Error('unavailable');
         let data: ReplayData;
         try {
-          data = decodeReplay(buf);
+          data = decodeReplay(bytes);
         } catch {
           throw new Error('corrupt');
         }
@@ -80,7 +98,7 @@ export function ReplayViewerOverlay({
         viewerRef.current = viewer;
         await viewer.start(); // starts paused on the first frame
       } catch {
-        if (!cancelled) setError('This run could not be loaded.');
+        if (!cancelled) setError('This replay could not be loaded.');
       }
     })();
     // Esc closes (or exits fullscreen first); Space toggles play.
@@ -104,7 +122,7 @@ export function ReplayViewerOverlay({
       viewer?.dispose();
       viewerRef.current = null;
     };
-  }, [playerId]);
+  }, [sourceKind, sourceId]);
 
   // Once the scene is loaded + the first frame is rendering (behind the black
   // cover), run a short 3-2-1 countdown, then auto-play. The cover masks the
@@ -160,7 +178,7 @@ export function ReplayViewerOverlay({
             <div className='text-[13px] text-rose-300'>{error}</div>
           ) : countdown !== null ? (
             <>
-              <div className='text-[10px] uppercase tracking-[0.3em] text-cyan-300/80'>Starting run</div>
+              <div className='text-[10px] uppercase tracking-[0.3em] text-cyan-300/80'>Starting replay</div>
               <div className='mt-1 font-display text-7xl font-bold tabular-nums text-white drop-shadow-[0_0_24px_rgba(34,211,238,0.5)]'>
                 {countdown}
               </div>
@@ -178,7 +196,7 @@ export function ReplayViewerOverlay({
       <div className='relative z-10 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent px-5 py-3'>
         <div className='flex items-baseline gap-2'>
           <span className='text-[10px] uppercase tracking-[0.2em] text-cyan-300'>Replay</span>
-          <span className='font-display text-sm font-semibold text-white/90'>{playerName}&apos;s run</span>
+          <span className='font-display text-sm font-semibold text-white/90'>{title}</span>
         </div>
         <div className='flex items-center gap-2'>
           <UtilButton onClick={toggleFullscreen}>{isFs ? '⤢ Windowed' : '⛶ Fullscreen'}</UtilButton>
