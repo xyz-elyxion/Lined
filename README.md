@@ -80,7 +80,7 @@ Deep dives: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) ·
 | Styling      | Tailwind CSS v4                                                     |
 | Game server  | Node.js + [`ws`](https://github.com/websockets/ws), run via `tsx`  |
 | HTTP / API   | Express (static client + stats/auth/admin APIs)                     |
-| Store        | SQLite via `better-sqlite3` (no ORM, no migrations)                |
+| Store        | SQLite via Node's `node:sqlite` (no ORM, no migrations)             |
 | Language     | TypeScript end to end                                               |
 
 No game engine, no networking library, no framework on the hot path — the
@@ -205,7 +205,7 @@ instagib-arena/
 ├─ server/
 │  ├─ index.ts            # http + express static + /api + WS upgrade routing
 │  ├─ instagib-game.ts    # authoritative game server (modes, rooms, lag comp, anti-cheat)
-│  ├─ db.ts               # better-sqlite3 store (stats, accounts, feedback, audit)
+│  ├─ db.ts               # node:sqlite store (stats, accounts, feedback, audit)
 │  ├─ auth.ts             # optional username/password accounts (cookie session)
 │  ├─ admin.ts            # admin metrics API + feedback moderation
 │  ├─ feedback.ts         # in-game feedback/bug-report endpoint

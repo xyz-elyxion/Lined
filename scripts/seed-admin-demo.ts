@@ -13,7 +13,7 @@
 // Refuses any path under the repo's ./data directory.
 
 import path from 'node:path';
-import Database from 'better-sqlite3';
+import { DatabaseSync } from 'node:sqlite';
 import { ITEM_DEFS, casePoolFor, vaultUnobtainables, type ItemDef } from '../src/game/items/catalog';
 import { CASES, KS_EFFECTS, KS_SHEENS, QUALITY_ODDS, TIERS, UNUSUAL_EFFECTS, slotAllows, type Quality, type Tier } from '../src/game/items/types';
 import { CREDITS_PER_XP, levelForXp } from '../src/game/progression';
@@ -28,8 +28,23 @@ if (abs.startsWith(path.resolve('data') + path.sep)) {
   console.error('refusing to seed the repo data/ directory — use a throwaway DATA_DIR');
   process.exit(1);
 }
-const db = new Database(abs);
-db.pragma('journal_mode = WAL');
+const db = new DatabaseSync(abs);
+db.exec('PRAGMA journal_mode = WAL');
+
+// node:sqlite has no db.transaction() helper; this script needs one transaction.
+function transaction<T>(fn: () => T): () => T {
+  return () => {
+    db.exec('BEGIN');
+    try {
+      const out = fn();
+      db.exec('COMMIT');
+      return out;
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+  };
+}
 if (!db.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'instagib_items'`).get()) {
   console.error('no schema yet — boot the server once with DATA_DIR pointing here first');
   process.exit(1);
@@ -144,7 +159,7 @@ type P = { id: string; name: string; created: number; until: number; p: number; 
 const players: P[] = [];
 const PLAYERS = 260;
 
-const tx = db.transaction(() => {
+const tx = transaction(() => {
   for (let i = 0; i < PLAYERS; i++) {
     // Signups skew recent (growth): 90 days × (1 − √u).
     const created = now - Math.floor(90 * DAY * (1 - Math.sqrt(r()))) - Math.floor(r() * DAY);

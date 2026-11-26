@@ -19,8 +19,8 @@ FROM node:24-trixie-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8787
-# Production deps only. better-sqlite3 pulls a prebuilt linux/Node 24 binary
-# (prebuild-install), so no C/C++ toolchain is needed here.
+# Production deps only. SQLite is built into Node 24 (node:sqlite), so there are
+# no native addons to compile or prebuild here.
 COPY package*.json ./
 RUN apt-get update && apt-get install -y --no-install-recommends gosu \
     && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*

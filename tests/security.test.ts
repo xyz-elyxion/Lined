@@ -234,8 +234,8 @@ test('legacy sessions migrate once and keep the existing browser token usable', 
   const env = { ...process.env, DATA_DIR: legacyDir, DATABASE_PATH: join(legacyDir, 'instagib.sqlite') };
   try {
     execFileSync(process.execPath, ['--input-type=module', '-e', `
-      import Database from 'better-sqlite3';
-      const sqlite = new Database(process.env.DATABASE_PATH);
+      import { DatabaseSync } from 'node:sqlite';
+      const sqlite = new DatabaseSync(process.env.DATABASE_PATH);
       sqlite.exec('CREATE TABLE instagib_sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)');
       sqlite.prepare('INSERT INTO instagib_sessions VALUES (?, ?, ?)').run(${JSON.stringify(token)}, 'legacy-user', Date.now());
       sqlite.close();

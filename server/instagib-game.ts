@@ -2795,7 +2795,7 @@ export function attachInstagibWs(wss: WebSocketServer) {
 
   // Always-on event-loop health gauge (vs NETCODE_DIAG which is opt-in + log-only).
   // The 64Hz tick is the canary: ANY synchronous stall on the shared event loop —
-  // a slow better-sqlite3 query, a GC pause, host CPU steal/throttling on the
+  // a slow SQLite query, a GC pause, host CPU steal/throttling on the
   // platform — delays the NEXT tick, and with it every player's pong, which is
   // exactly the "all players' ping spiked at once" symptom. Measuring how late
   // each tick fires surfaces that class of problem regardless of its source.

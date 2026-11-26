@@ -8,8 +8,7 @@
 // are clamped (≤ 90 days, ≤ 12 cohort weeks) so every query is an index range
 // or a bounded GROUP BY on a small Railway box. All SQL is parameterized.
 
-import type { Statement } from 'better-sqlite3';
-import { sqlite } from './sqlite';
+import { sqlite, type Statement } from './sqlite';
 import { itemDef } from '../src/game/items/catalog';
 import { TIERS, type Tier } from '../src/game/items/types';
 import { CREDITS_PER_XP } from '../src/game/progression';
@@ -22,8 +21,8 @@ const clampInt = (v: number, lo: number, hi: number): number => Math.max(lo, Mat
 
 // Lazy statement cache (the tables live in other modules' schema blocks, which
 // have run by the time a request arrives).
-const cache = new Map<string, Statement<unknown[]>>();
-function st(sql: string): Statement<unknown[]> {
+const cache = new Map<string, Statement>();
+function st(sql: string): Statement {
   let s = cache.get(sql);
   if (!s) {
     s = sqlite.prepare(sql);

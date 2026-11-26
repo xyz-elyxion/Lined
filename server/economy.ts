@@ -12,8 +12,7 @@
 
 import { randomBytes, randomInt } from 'node:crypto';
 import path from 'node:path';
-import type { Statement } from 'better-sqlite3';
-import { databasePath, sqlite } from './sqlite';
+import { databasePath, sqlite, type Statement } from './sqlite';
 import { ensureRewardsSchema } from './rewards';
 import { containsProfanity } from './profanity';
 import { ALL_COSMETICS, titleGrantsFrom } from '../src/game/cosmetics';
@@ -64,8 +63,8 @@ export const audit = (e: AuditInput): void => hooks.logEvent(e);
 export const isAdminAccount = (id: string): boolean => !!id && hooks.isAdmin(id);
 
 // ── Lazy prepared statements ─────────────────────────────────────────────────
-const stmtCache = new Map<string, Statement<any[]>>();
-export function q(sql: string): Statement<any[]> {
+const stmtCache = new Map<string, Statement>();
+export function q(sql: string): Statement {
   let s = stmtCache.get(sql);
   if (!s) {
     s = sqlite.prepare(sql);
@@ -1013,7 +1012,7 @@ export function adminGrant(actor: string, player: string, credits: number, rolls
   const r = Math.max(-1000, Math.min(1000, Math.floor(rolls) || 0));
   return sqlite.transaction((): { ok: true; credits: number; freeRolls: number } | { ok: false; error: string } => {
     ensureOnboarded(player);
-    // Validate BOTH before writing: better-sqlite3 only rolls back on a throw.
+    // Validate BOTH before writing: the transaction only rolls back on a throw.
     const cur = econState(player);
     if (cur.credits + c < 0 || cur.freeRolls + r < 0) return { ok: false, error: 'insufficient' };
     if (c && !addCredits(player, c)) throw new Error('adminGrant: credits changed mid-transaction');

@@ -1,4 +1,4 @@
-// SQLite-backed stats store. Self-contained: no ORM, just better-sqlite3 with
+// SQLite-backed stats store. Self-contained: no ORM, just node:sqlite with
 // prepared statements. The table is created on first import (CREATE TABLE IF
 // NOT EXISTS), so there are no migrations to run.
 
@@ -816,7 +816,7 @@ function buildReply(
 // Records a match and pays out everything it earns, atomically: the career-stat
 // upsert, match XP (itemized), first-win bonus, offline scale + daily cap,
 // challenge progress + auto-payout, and any Career Road steps reached.
-// better-sqlite3 is synchronous and the whole thing runs in one transaction, so
+// The driver is synchronous and the whole thing runs in one transaction, so
 // nothing can interleave. Guests (no account) get the same computation as a
 // preview (saved: false) with nothing written. Achievement titles are
 // entitlements computed live from the career stats (economy.ts), not granted.
