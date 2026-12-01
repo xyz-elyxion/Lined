@@ -4,7 +4,7 @@ import { apiFetch } from '../backend';
 import './player-card.css';
 import { useEffect, useState } from 'react';
 import type { Account } from '../auth';
-import type { InstagibProfile, Settings } from '../app-types';
+import type { LinedProfile, Settings } from '../app-types';
 import { SegButton } from '../deck';
 import { cardById, titleById } from '../game/cosmetics';
 import type { CardPayload } from '../game/types';
@@ -24,17 +24,17 @@ export function CardStatsEditor({
   settings: Settings;
   onChange: (s: Settings) => void;
   account?: Account;
-  profile?: InstagibProfile | null;
+  profile?: LinedProfile | null;
   showPreview?: boolean;
 }) {
-  const [fetched, setProfile] = useState<InstagibProfile | null>(null);
+  const [fetched, setProfile] = useState<LinedProfile | null>(null);
   const profile = givenProfile ?? fetched;
   useEffect(() => {
     if (givenProfile !== undefined) return;
     let active = true;
     apiFetch('/api/profile', { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('profile'))))
-      .then((d: { profile?: InstagibProfile }) => {
+      .then((d: { profile?: LinedProfile }) => {
         if (active && d.profile) setProfile(d.profile);
       })
       .catch(() => {});
@@ -137,7 +137,7 @@ export function PlayerCard({
               {card.title}
             </div>
           ) : (
-            <div className='text-[9px] uppercase tracking-[0.2em] text-white/55'>Instagib Arena</div>
+            <div className='text-[9px] uppercase tracking-[0.2em] text-white/55'>Lined</div>
           )}
         </div>
       </div>

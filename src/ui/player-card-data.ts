@@ -1,6 +1,6 @@
 // Playercard data helpers (stat picker defs, payload builder, rarity accents).
 import type { Account } from '../auth';
-import type { InstagibProfile, Settings } from '../app-types';
+import type { LinedProfile, Settings } from '../app-types';
 import { rankedTierName } from '../game/constants';
 import { titleById, type Rarity } from '../game/cosmetics';
 import type { CardPayload } from '../game/types';
@@ -17,7 +17,7 @@ export const RARITY_STYLE: Record<Rarity, string> = {
 export const CARD_STAT_DEFS: ReadonlyArray<{
   key: string;
   label: string;
-  from: (p: InstagibProfile) => string;
+  from: (p: LinedProfile) => string;
 }> = [
   { key: 'kills', label: 'KILLS', from: (p) => String(p.stats.totalKills) },
   { key: 'deaths', label: 'DEATHS', from: (p) => String(p.stats.totalDeaths) },
@@ -41,7 +41,7 @@ export const CARD_STAT_DEFS: ReadonlyArray<{
 export const MAX_CARD_STATS = 3;
 
 export function buildCardPayload(
-  profile: InstagibProfile,
+  profile: LinedProfile,
   settings: Settings,
   account?: Account,
 ): CardPayload {
@@ -70,7 +70,7 @@ export function buildCardPayload(
 
 // The live flair text for the dynamic ranked title from a profile's standing:
 // top-10 → "#N", otherwise the tier name; '' if the player has no ranked games.
-export function rankedStandingText(ranked: InstagibProfile['ranked']): string {
+export function rankedStandingText(ranked: LinedProfile['ranked']): string {
   if (!ranked) return '';
   return ranked.rank >= 1 && ranked.rank <= 10 ? `#${ranked.rank}` : rankedTierName(ranked.rating);
 }

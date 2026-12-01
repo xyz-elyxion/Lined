@@ -13,8 +13,8 @@ export type TradeGate = { ok: true } | { ok: false; reason: 'guest' | 'level' | 
 // an account ≥ 24 h old.
 export function tradeGate(playerId: string, now = Date.now()): TradeGate {
   if (!playerId) return { ok: false, reason: 'guest' };
-  const s = q(`SELECT total_xp, total_games FROM instagib_stats WHERE player_id = ?`).get(playerId) as { total_xp: number; total_games: number } | undefined;
-  const u = q(`SELECT created_at FROM instagib_users WHERE id = ?`).get(playerId) as { created_at: number } | undefined;
+  const s = q(`SELECT total_xp, total_games FROM lined_stats WHERE player_id = ?`).get(playerId) as { total_xp: number; total_games: number } | undefined;
+  const u = q(`SELECT created_at FROM lined_users WHERE id = ?`).get(playerId) as { created_at: number } | undefined;
   if (!u) return { ok: false, reason: 'guest' };
   if (levelForXp(s?.total_xp ?? 0) < TRADE.minLevel) return { ok: false, reason: 'level', need: TRADE.minLevel };
   if ((s?.total_games ?? 0) < TRADE.minMatches) return { ok: false, reason: 'matches', need: TRADE.minMatches };
@@ -52,7 +52,7 @@ export type TradeWire = {
 };
 
 const nameOf = (id: string): string =>
-  (q(`SELECT username FROM instagib_users WHERE id = ?`).get(id) as { username: string } | undefined)?.username ?? 'Player';
+  (q(`SELECT username FROM lined_users WHERE id = ?`).get(id) as { username: string } | undefined)?.username ?? 'Player';
 const uids = (s: string): string[] => {
   try {
     const v = JSON.parse(s);
@@ -81,13 +81,13 @@ function wireTrade(t: TradeRow): TradeWire {
 }
 
 export function sweepExpiredTrades(now = Date.now()): number {
-  return q(`UPDATE instagib_trades SET state = 'expired', resolved_at = ? WHERE state = 'pending' AND created_at <= ?`).run(now, now - TRADE.expiryMs).changes;
+  return q(`UPDATE lined_trades SET state = 'expired', resolved_at = ? WHERE state = 'pending' AND created_at <= ?`).run(now, now - TRADE.expiryMs).changes;
 }
 
 // Accepted trades + credits moved in the trailing 24 h for one account.
 function dailyUsage(playerId: string, now: number): { trades: number; credits: number } {
   const r = q(
-    `SELECT COUNT(*) AS n, COALESCE(SUM(give_credits + get_credits), 0) AS c FROM instagib_trades
+    `SELECT COUNT(*) AS n, COALESCE(SUM(give_credits + get_credits), 0) AS c FROM lined_trades
       WHERE state = 'accepted' AND resolved_at >= ? AND (from_id = ? OR to_id = ?)`,
   ).get(now - 24 * 3600_000, playerId, playerId) as { n: number; c: number };
   return { trades: r.n, credits: r.c };
@@ -128,7 +128,7 @@ export function createOffer(fromId: string, o: OfferInput): TradeResult<{ trade:
   if (give.length + get.length + giveCredits + getCredits === 0) return { ok: false, error: 'empty_offer' };
   const note = typeof o.note === 'string' ? o.note.trim().slice(0, 140) : '';
   if (note && containsProfanity(note)) return { ok: false, error: 'profanity' };
-  const target = typeof o.to === 'string' ? (q(`SELECT id FROM instagib_users WHERE username_lower = ?`).get(o.to.trim().toLowerCase()) as { id: string } | undefined) : undefined;
+  const target = typeof o.to === 'string' ? (q(`SELECT id FROM lined_users WHERE username_lower = ?`).get(o.to.trim().toLowerCase()) as { id: string } | undefined) : undefined;
   if (!target) return { ok: false, error: 'no_player' };
   if (target.id === fromId) return { ok: false, error: 'self_trade' };
   return sqlite.transaction((): TradeResult<{ trade: TradeWire }> => {
@@ -145,23 +145,23 @@ export function createOffer(fromId: string, o: OfferInput): TradeResult<{ trade:
     const c2 = checkItems(target.id, get);
     if (!c2.ok) return { ok: false, error: 'partner_' + c2.error, uid: c2.uid };
     if (econState(fromId).credits < giveCredits) return { ok: false, error: 'insufficient', need: giveCredits };
-    const pending = (q(`SELECT COUNT(*) AS n FROM instagib_trades WHERE from_id = ? AND state = 'pending'`).get(fromId) as { n: number }).n;
+    const pending = (q(`SELECT COUNT(*) AS n FROM lined_trades WHERE from_id = ? AND state = 'pending'`).get(fromId) as { n: number }).n;
     if (pending >= 10) return { ok: false, error: 'too_many_pending', need: 10 };
     // Bound the recipient's inbox too (N senders × 10 each would be unbounded).
-    const inbox = (q(`SELECT COUNT(*) AS n FROM instagib_trades WHERE to_id = ? AND state = 'pending'`).get(target.id) as { n: number }).n;
+    const inbox = (q(`SELECT COUNT(*) AS n FROM lined_trades WHERE to_id = ? AND state = 'pending'`).get(target.id) as { n: number }).n;
     if (inbox >= 40) return { ok: false, error: 'partner_inbox_full', need: 40 };
     const info = q(
-      `INSERT INTO instagib_trades (from_id, to_id, give, get, give_credits, get_credits, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO lined_trades (from_id, to_id, give, get, give_credits, get_credits, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(fromId, target.id, JSON.stringify(give), JSON.stringify(get), giveCredits, getCredits, note, now);
     audit({ event: 'trade.offer', actorId: fromId, targetId: target.id, detail: { trade: Number(info.lastInsertRowid), give, get, giveCredits, getCredits } });
-    return { ok: true, trade: wireTrade(q(`SELECT * FROM instagib_trades WHERE id = ?`).get(info.lastInsertRowid) as TradeRow) };
+    return { ok: true, trade: wireTrade(q(`SELECT * FROM lined_trades WHERE id = ?`).get(info.lastInsertRowid) as TradeRow) };
   })();
 }
 
 function loadPending(id: unknown): TradeRow | null {
   if (!Number.isInteger(id)) return null;
   sweepExpiredTrades();
-  const t = q(`SELECT * FROM instagib_trades WHERE id = ?`).get(id) as TradeRow | undefined;
+  const t = q(`SELECT * FROM lined_trades WHERE id = ?`).get(id) as TradeRow | undefined;
   return t ?? null;
 }
 
@@ -192,7 +192,7 @@ export function acceptTrade(playerId: string, id: unknown): TradeResult<{ trade:
     if (econState(t.from_id).credits < t.give_credits) return { ok: false, error: 'offer_stale' };
     if (econState(t.to_id).credits < t.get_credits) return { ok: false, error: 'insufficient', need: t.get_credits };
     // Swap.
-    const move = q(`UPDATE instagib_items SET owner_id = ?, origin = 'trade', updated_at = ? WHERE uid = ?`);
+    const move = q(`UPDATE lined_items SET owner_id = ?, origin = 'trade', updated_at = ? WHERE uid = ?`);
     for (const uid of give) {
       move.run(t.to_id, now, uid);
       itemEvent(uid, 'trade', t.from_id, t.to_id, { trade: t.id }, now);
@@ -207,9 +207,9 @@ export function acceptTrade(playerId: string, id: unknown): TradeResult<{ trade:
       addCredits(t.from_id, t.get_credits - t.give_credits);
       addCredits(t.to_id, t.give_credits - t.get_credits);
     }
-    q(`UPDATE instagib_trades SET state = 'accepted', resolved_at = ? WHERE id = ?`).run(now, t.id);
+    q(`UPDATE lined_trades SET state = 'accepted', resolved_at = ? WHERE id = ?`).run(now, t.id);
     audit({ event: 'trade.accept', actorId: playerId, targetId: t.from_id, detail: { trade: t.id, give, get, giveCredits: t.give_credits, getCredits: t.get_credits } });
-    return { ok: true, trade: wireTrade(q(`SELECT * FROM instagib_trades WHERE id = ?`).get(t.id) as TradeRow), credits: econState(playerId).credits };
+    return { ok: true, trade: wireTrade(q(`SELECT * FROM lined_trades WHERE id = ?`).get(t.id) as TradeRow), credits: econState(playerId).credits };
   })();
 }
 
@@ -220,9 +220,9 @@ function resolveTrade(playerId: string, id: unknown, who: 'to' | 'from', state: 
     if (!t) return { ok: false, error: 'not_found' };
     if (t.state !== 'pending') return { ok: false, error: t.state === 'expired' ? 'expired' : 'not_pending' };
     if ((who === 'to' ? t.to_id : t.from_id) !== playerId) return { ok: false, error: who === 'to' ? 'not_recipient' : 'not_sender' };
-    q(`UPDATE instagib_trades SET state = ?, resolved_at = ? WHERE id = ?`).run(state, Date.now(), t.id);
+    q(`UPDATE lined_trades SET state = ?, resolved_at = ? WHERE id = ?`).run(state, Date.now(), t.id);
     audit({ event: `trade.${state}`, actorId: playerId, targetId: who === 'to' ? t.from_id : t.to_id, detail: { trade: t.id } });
-    return { ok: true, trade: wireTrade(q(`SELECT * FROM instagib_trades WHERE id = ?`).get(t.id) as TradeRow) };
+    return { ok: true, trade: wireTrade(q(`SELECT * FROM lined_trades WHERE id = ?`).get(t.id) as TradeRow) };
   })();
 }
 export const declineTrade = (playerId: string, id: unknown) => resolveTrade(playerId, id, 'to', 'declined');
@@ -232,9 +232,9 @@ export function listTrades(playerId: string): { incoming: TradeWire[]; outgoing:
   sweepExpiredTrades();
   const rows = (sql: string, ...a: unknown[]) => (q(sql).all(...a) as TradeRow[]).map(wireTrade);
   return {
-    incoming: rows(`SELECT * FROM instagib_trades WHERE to_id = ? AND state = 'pending' ORDER BY id DESC`, playerId),
-    outgoing: rows(`SELECT * FROM instagib_trades WHERE from_id = ? AND state = 'pending' ORDER BY id DESC`, playerId),
-    history: rows(`SELECT * FROM instagib_trades WHERE (from_id = ? OR to_id = ?) AND state != 'pending' ORDER BY id DESC LIMIT 30`, playerId, playerId),
+    incoming: rows(`SELECT * FROM lined_trades WHERE to_id = ? AND state = 'pending' ORDER BY id DESC`, playerId),
+    outgoing: rows(`SELECT * FROM lined_trades WHERE from_id = ? AND state = 'pending' ORDER BY id DESC`, playerId),
+    history: rows(`SELECT * FROM lined_trades WHERE (from_id = ? OR to_id = ?) AND state != 'pending' ORDER BY id DESC LIMIT 30`, playerId, playerId),
     gate: tradeGate(playerId),
   };
 }

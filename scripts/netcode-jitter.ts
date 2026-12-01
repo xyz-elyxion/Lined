@@ -11,7 +11,7 @@
 //
 //   npx tsx scripts/netcode-jitter.ts                       # both modes, 60Hz
 //   npx tsx scripts/netcode-jitter.ts --hz 144 --jitter 12 --hitch-every 1200 --hitch-ms 60
-//   npx tsx scripts/netcode-jitter.ts --mode tick --url wss://instagib.win/ws/instagib --origin https://instagib.win
+//   npx tsx scripts/netcode-jitter.ts --mode tick --url wss://lined.win/ws/lined --origin https://lined.win
 //
 // Modes: `legacy` = BIN_POS (server stamps by arrival), `tick` = BIN_POS_TICK
 // (server stamps by the sender's sim tick). Reported per mode:
@@ -35,7 +35,7 @@ const strArg = (name: string, fallback: string): string => {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 };
 
-const URL_ = strArg('url', 'ws://localhost:8787/ws/instagib');
+const URL_ = strArg('url', 'ws://localhost:8787/ws/lined');
 const ORIGIN = strArg('origin', 'http://localhost:5173');
 const MODE = strArg('mode', 'both');
 const HZ = numArg('hz', 60);

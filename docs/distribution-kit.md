@@ -1,10 +1,10 @@
-# Instagib Arena — Distribution & Launch Kit
+# Lined — Distribution & Launch Kit
 
 Everything you need to list the game on portals and seed communities. Automation
 can't create accounts or submit on your behalf — those are identity-bound and
 need your login/ToS acceptance — so this kit makes each one ~10 min of copy-paste.
 
-URL: **https://instagib.win** · Genre: browser instagib arena FPS · Price: free
+URL: **https://lined.win** · Genre: browser railgun FPS · Price: free
 
 ---
 
@@ -42,18 +42,18 @@ win but gated behind the iframe fix + review. Poki is a long shot.
 
 ## Reusable copy (paste into any portal)
 
-**Name:** Instagib Arena
+**Name:** Lined
 
 **Tagline (≤80 chars):**
-> One shot, one kill. A free browser instagib FPS — pure aim and movement.
+> One shot, one kill. A free browser railgun FPS — pure aim and movement.
 
 **Short description (1–2 sentences):**
-> Instagib Arena is a free, Quake-style instagib FPS you play instantly in your
+> Lined is a free, Quake-style railgun FPS you play instantly in your
 > browser — no download. The railgun always one-shots, so the whole game is aim
 > and movement: strafe, dash, double-jump, wall-jump.
 
 **Long description (~150 words):**
-> Instagib Arena is a fast, free, browser-based arena FPS in the Quake instagib
+> Lined is a fast, free, browser-based arena FPS in the Quake lined
 > tradition. There's one weapon — a railgun that kills in a single hit — so every
 > duel comes down to raw aim and movement. Master strafe-jumping, dashing,
 > double-jumps and wall-jumps to out-flick and out-position everyone in the server.
@@ -64,14 +64,14 @@ win but gated behind the iframe fix + review. Poki is a long shot.
 > challenge, and rewatch your best runs with the built-in replay viewer.
 >
 > Built as a server-authoritative game for tight, low-latency netcode. If you grew
-> up on Quake instagib or just love pure aim duels, this is your arena.
+> up on Quake lined or just love pure aim duels, this is your arena.
 
 **Controls:**
 > WASD move · Mouse aim · Left click fire (railgun) · Space jump (double / wall) ·
 > Shift dash. Playable on desktop with mouse + keyboard.
 
 **Tags / keywords:**
-> instagib, fps, first-person-shooter, arena-shooter, shooter, multiplayer, io,
+> lined, fps, first-person-shooter, arena-shooter, shooter, multiplayer, io,
 > browser, webgl, quake, railgun, deathmatch, 1v1, duel, free, action, ranked
 
 **Category:** Action → Shooter → FPS / .io / Multiplayer
@@ -99,7 +99,7 @@ win but gated behind the iframe fix + review. Poki is a long shot.
 1. Create account → Dashboard → "Create new project".
 2. Kind of project: **HTML** but set "This game will be played in browser" OFF if
    you can't upload a self-contained build (multiplayer needs your backend). Use
-   the **external link** approach: add a prominent link/button to https://instagib.win,
+   the **external link** approach: add a prominent link/button to https://lined.win,
    or upload a tiny HTML that redirects. Simplest: project page + big "Play now" link.
 3. Paste name, tagline, long description, tags. Upload cover + screenshots.
 4. Set pricing to **Free**. Publish. Post a short **devlog** (itch surfaces these).
@@ -111,7 +111,7 @@ Pure backlinks — low effort, compounding SEO + trickle of the exact audience.
 
 ### CrazyGames (after the iframe fix)
 1. developer.crazygames.com → register as a developer.
-2. Submit a new game → provide your hosted URL (https://instagib.win) — they iframe it.
+2. Submit a new game → provide your hosted URL (https://lined.win) — they iframe it.
 3. **Get their embed origin**, then add it to the CSP allowlist (server/index.ts) + deploy.
 4. Integrate the CrazyGames SDK if you want ads/featuring (optional for first submit).
 5. Fill name/desc/controls/tags from this kit. Upload thumbnail + screenshots.
@@ -132,11 +132,11 @@ Best-fit subs (read each sub's self-promo rules first — most require you be a
 participant, not a drive-by):
 - **r/iogames**, **r/WebGames**, **r/playmygame**, **r/IndieGaming**, **r/IndieDev**
 - **r/arenafps** (your core audience), **r/Quake** (be respectful — purists; frame
-  it as "Quake instagib in the browser, made by a fan", not a competitor).
+  it as "Quake-style railgun arena play in the browser, made by a fan", not a competitor).
 
 What works on these subs:
 - Lead with a **clip/GIF**, not a wall of text. A satisfying rail frag in the first 2s.
-- Title formula: `[game] I built a free browser Quake-instagib FPS — one shot one kill, no download`.
+- Title formula: `[game] I built a free browser Quake-style railgun FPS — one shot one kill, no download`.
 - Be present in comments for the first 2 hours (the engagement window).
 - Time it so a few friends are online — a multiplayer game with an empty server
   on launch day kills the thread. Coordinate a concurrency burst (see below).

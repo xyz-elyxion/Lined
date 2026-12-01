@@ -1,4 +1,4 @@
-# Ratz Instagib workshop references (preview images + descriptions)
+# Ratz Lined workshop references (preview images + descriptions)
 Pulled via the public Steam API for layout/scale ideas only; not shipped.
 
 ## ri_orange v.0.1 (654925333) — 2834 subs
@@ -96,7 +96,7 @@ Recommended Player Size: 3-6
 
 -=-
 
-Thanks to the Ratz Instagib 2.0 Community Discord for helping me out and fine tuning this map!
+Thanks to the Ratz Lined 2.0 Community Discord for helping me out and fine tuning this map!
 Link: https://discord.gg/ds4sVbm
 
 -=-
@@ -123,7 +123,7 @@ Made for Competitive Play!
 
 -=-
 
-Thanks to the Ratz Instagib 2.0 Community Discord for helping me out and fine tuning this map!
+Thanks to the Ratz Lined 2.0 Community Discord for helping me out and fine tuning this map!
 Link: https://discord.gg/ds4sVbm
 
 -=-

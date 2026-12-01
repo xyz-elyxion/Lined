@@ -9,7 +9,7 @@ import '../economy/economy.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Account } from '../auth';
-import type { InstagibProfile, Settings } from '../app-types';
+import type { LinedProfile, Settings } from '../app-types';
 import { MODAL_EXIT_MS, prefersReducedMotion, sfxProps, toast, uiSfx, useModalStack } from '../deck-core';
 import { Skeleton } from '../deck';
 import { mockOn } from '../economy/api';
@@ -79,7 +79,7 @@ export function Locker({
   const [closing, setClosing] = useState(false);
   const [sellUid, setSellUid] = useState<string | null>(null);
   const [offerUid, setOfferUid] = useState<string | null>(null);
-  const [profile, setProfile] = useState<InstagibProfile | null>(null);
+  const [profile, setProfile] = useState<LinedProfile | null>(null);
   const [redeemOpen, setRedeemOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const econ = useEconomy(settings, onChange, loggedIn);
@@ -98,7 +98,7 @@ export function Locker({
     let live = true;
     void apiFetch('/api/profile', { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d: { profile?: InstagibProfile } | null) => {
+      .then((d: { profile?: LinedProfile } | null) => {
         if (live && d?.profile) setProfile(d.profile);
       })
       .catch(() => undefined);
@@ -106,7 +106,7 @@ export function Locker({
       live = false;
     };
   }, [account]);
-  const shownProfile = profile ?? (mock ? ({ level: Number(new URLSearchParams(window.location.search).get('mockLevel')) || 12 } as InstagibProfile) : null);
+  const shownProfile = profile ?? (mock ? ({ level: Number(new URLSearchParams(window.location.search).get('mockLevel')) || 12 } as LinedProfile) : null);
 
   const setTab = useCallback((t: LockerTab) => {
     uiSfx('tabSwitch');

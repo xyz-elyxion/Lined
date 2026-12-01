@@ -1,9 +1,9 @@
 {
-  "name": "instagib-arena",
+  "name": "lined",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Browser-based, server-authoritative Quake-style instagib FPS. Three.js client + Node WebSocket game server.",
+  "description": "Lined: a browser-based, server-authoritative railgun FPS. Three.js client + Node WebSocket game server.",
   "engines": {
     "node": ">=24.0.0 <25 || >=26.0.0"
   },

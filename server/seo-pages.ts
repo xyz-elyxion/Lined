@@ -2,7 +2,7 @@
 // (and the social/AI scrapers that don't run JS) only ever saw the landing
 // shell. These are small server-rendered HTML pages — no scripts, inline CSS,
 // self-hosted fonts — that answer what people actually search for: what
-// instagib is, how to play, the maps, and the live leaderboard. Each links to
+// lined is, how to play, the maps, and the live leaderboard. Each links to
 // /play. Listed in public/sitemap.xml.
 
 import type { Express, Response } from 'express';
@@ -15,7 +15,7 @@ import {
   TDM_FRAG_LIMIT,
 } from '../src/game/constants';
 
-const ORIGIN = 'https://instagib.win';
+const ORIGIN = 'https://lined.win';
 
 // Default binds, as in src/controls.ts. Restated here because the runtime image
 // ships only src/game alongside server/ (see Dockerfile).
@@ -43,7 +43,7 @@ type Page = {
 };
 
 const NAV: ReadonlyArray<readonly [string, string]> = [
-  ['/what-is-instagib', 'What is instagib?'],
+  ['/what-is-lined', 'What is Lined?'],
   ['/how-to-play', 'How to play'],
   ['/maps', 'Maps'],
   ['/leaderboard', 'Leaderboard'],
@@ -94,7 +94,7 @@ function render(p: Page): string {
 <link rel="canonical" href="${url}">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Instagib Arena">
+<meta property="og:site_name" content="Lined">
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
@@ -103,13 +103,13 @@ function render(p: Page): string {
 <style>${STYLE}</style>
 </head>
 <body>
-<header><a class="brand" href="/">INSTAGIB <span>ARENA</span></a><nav>${nav}</nav></header>
+<header><a class="brand" href="/">LINED <span>ARENA SHOOTER</span></a><nav>${nav}</nav></header>
 <main>
 <h1>${esc(p.heading)}</h1>
 ${p.body}
 <a class="play" href="/play">Play free in your browser</a>
 </main>
-<footer>Instagib Arena — a free, open-source browser FPS. No download, no install. <a href="/">Home</a> · <a href="/play">Play</a></footer>
+<footer>Lined — a free, open-source browser FPS. No download, no install. <a href="/">Home</a> · <a href="/play">Play</a></footer>
 </body>
 </html>`;
 }
@@ -120,32 +120,32 @@ const controlsTable = `<table><tbody>${CONTROLS.map(
 
 const STATIC_PAGES: Page[] = [
   {
-    path: '/what-is-instagib',
-    title: 'What Is Instagib? One Shot, One Kill — Instagib Arena',
+    path: '/what-is-lined',
+    title: 'What Is Lined? One Shot, One Kill — Lined',
     description:
-      'Instagib is the arena-shooter mode where every weapon kills in one hit. Learn where it comes from, why it is pure skill, and play it free in your browser.',
-    heading: 'What is instagib?',
+      'Lined is the arena-shooter mode where every weapon kills in one hit. Learn where it comes from, why it is pure skill, and play it free in your browser.',
+    heading: 'What is Lined?',
     body: `
-<p class="lede">Instagib — short for “instant gib” — is the arena-shooter format where every hit kills. No health, no armor, no pickups: one weapon, one shot, one frag.</p>
+<p class="lede">Lined is the arena-shooter format where every hit kills. No health, no armor, no pickups: one weapon, one shot, one frag.</p>
 <h2>Where it comes from</h2>
-<p>Instagib started as a mutator in the classic arena shooters of the late 1990s and early 2000s, most famously as Unreal Tournament's InstaGib mode and Quake III Arena's railgun-only instagib servers. Strip out every weapon but a one-hit rifle and the game becomes a pure test of aim and movement. It has been a fixture of competitive and casual arena play ever since.</p>
+<p>One-shot railgun formats started as mutators in the classic arena shooters of the late 1990s and early 2000s, most famously in Unreal Tournament and Quake III Arena. Strip out every weapon but a one-hit rifle and the game becomes a pure test of aim and movement. It has been a fixture of competitive and casual arena play ever since.</p>
 <h2>Why it's pure skill</h2>
-<p>With no damage to trade and no items to control, there is nothing to hide behind. Whoever lands the shot first wins the exchange. That makes instagib fast to learn and endless to master: the gap between players is all crosshair placement, timing, and how well they move.</p>
+<p>With no damage to trade and no items to control, there is nothing to hide behind. Whoever lands the shot first wins the exchange. That makes Lined fast to learn and endless to master: the gap between players is all crosshair placement, timing, and how well they move.</p>
 <ul>
 <li><strong>Aim</strong> — a hit is a kill, so a miss is everything. The railgun recharges after each shot, so every shot counts.</li>
 <li><strong>Movement</strong> — staying hard to hit matters as much as hitting. Strafing, dashing, double-jumps and wall-jumps keep you alive.</li>
 <li><strong>Positioning</strong> — high ground, sight lines and spawn awareness decide who sees whom first.</li>
 </ul>
-<h2>Instagib in your browser</h2>
-<p>Instagib Arena is a free, server-authoritative instagib FPS that runs in any modern desktop browser. Play free-for-all, team deathmatch, casual and ranked 1v1 duels, or practice against bots — no download, no install. Cosmetics never affect combat: the only advantage is skill.</p>
+<h2>Lined in your browser</h2>
+<p>Lined is a free, server-authoritative railgun FPS that runs in any modern desktop browser. Play free-for-all, team deathmatch, casual and ranked 1v1 duels, or practice against bots — no download, no install. Cosmetics never affect combat: the only advantage is skill.</p>
 <p>New to the format? Start with <a href="/how-to-play">how to play</a>, then pick a <a href="/maps">map</a>.</p>`,
   },
   {
     path: '/how-to-play',
-    title: 'How to Play Instagib Arena — Controls, Movement & Modes',
+    title: 'How to Play Lined — Controls, Movement & Modes',
     description:
-      'Controls, movement tech (dash, double-jump, wall-jump, boost-jump) and game modes for Instagib Arena, the free one-shot-one-kill browser FPS.',
-    heading: 'How to play Instagib Arena',
+      'Controls, movement tech (dash, double-jump, wall-jump, boost-jump) and game modes for Lined, the free one-shot-one-kill browser FPS.',
+    heading: 'How to play Lined',
     body: `
 <p class="lede">One railgun. Every hit is a kill. The railgun recharges after each shot, so the game is about landing your shot first — and not being where the other player's shot lands.</p>
 <h2>Controls</h2>
@@ -180,12 +180,12 @@ ${controlsTable}
   },
   {
     path: '/maps',
-    title: 'Maps — Instagib Arena',
+    title: 'Maps — Lined',
     description:
-      'Every arena in Instagib Arena: four large free-for-all and team maps and two symmetric 1v1 duel maps, built for vertical one-shot-one-kill fights.',
+      'Every arena in Lined: four large free-for-all and team maps and two symmetric 1v1 duel maps, built for vertical one-shot-one-kill fights.',
     heading: 'Maps',
     body: `
-<p class="lede">Every arena is built for vertical instagib: multiple height tiers, long sight lines, and routes you can only reach with a wall-jump or boost-jump.</p>
+<p class="lede">Every arena is built for vertical lined: multiple height tiers, long sight lines, and routes you can only reach with a wall-jump or boost-jump.</p>
 <div class="map"><h2>Causeway</h2><p class="meta">FFA · TDM · 96 × 72 m</p>
 <p>A symmetric complex floating in deep space. A raised ring of islands and keeps loops around a central spire, with a real floor underneath for players who drop into the pit. The Crown, high over the spire, is the map's most contested perch.</p></div>
 <div class="map"><h2>Reactor</h2><p class="meta">FFA · TDM · 96 × 72 m</p>
@@ -225,9 +225,9 @@ function leaderboardPage(): string {
     : '<p>No ranked players yet — be the first.</p>';
   const html = render({
     path: '/leaderboard',
-    title: 'Leaderboard — Top Instagib Arena Players',
+    title: 'Leaderboard — Top Lined Players',
     description:
-      'The top 50 Instagib Arena players by career frags, with wins, K/D and best kill streak. Updated live from the game server.',
+      'The top 50 Lined players by career frags, with wins, K/D and best kill streak. Updated live from the game server.',
     heading: 'Leaderboard',
     body: `<p class="lede">The top 50 players by career frags, straight from the game server. Daily, weekly and accuracy boards are in the game.</p>${table}<p>Only online matches count — practice and bot matches never touch the board. <a href="/how-to-play">Learn the basics</a> and get on it.</p>`,
   });
@@ -246,7 +246,7 @@ function send(res: Response, html: string, maxAge: number) {
 // engines index as duplicate "soft 404" pages).
 export const NOT_FOUND_HTML = render({
   path: '/404',
-  title: 'Page not found — Instagib Arena',
+  title: 'Page not found — Lined',
   description: 'This page does not exist.',
   heading: 'Page not found',
   body: '<p class="lede">That page doesn\'t exist. The arena does.</p>',

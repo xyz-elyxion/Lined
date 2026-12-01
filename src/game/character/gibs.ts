@@ -6,7 +6,7 @@ import { B, BONE_COUNT, REST_ABS } from './rig';
 import { getFxQuality, peekFxContext, type FxContext, type FxParticle, type FxShape } from '../fx-pool';
 import { FINISHER_TIMING, fxFlags, noteDeath, viewPos } from '../fx/fx-settings';
 
-// ── Instagib death: the parts ARE the gibs ───────────────────────────────────
+// ── Lined death: the parts ARE the gibs ───────────────────────────────────
 //
 // Every body part is rigidly skinned to one bone, so bursting the body is just
 // flinging the bones: each bone becomes a free rigid chunk (position, spin,
@@ -14,7 +14,7 @@ import { FINISHER_TIMING, fxFlags, noteDeath, viewPos } from '../fx/fx-settings'
 // as ONE draw call, and nothing is allocated per kill (all state is
 // preallocated per character; particles come from the scene's shared pool).
 //
-// The KILLER's finisher picks how the body breaks apart (Ratz-Instagib
+// The KILLER's finisher picks how the body breaks apart (Ratz-Lined
 // style), each with its own chunk motion, a body-shader look (body.ts) and
 // body-bound particles spawned from real surface samples, so they sit
 // exactly where the armour was:

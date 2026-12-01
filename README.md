@@ -1,25 +1,25 @@
 <div align="center">
 
-# ⚡ Instagib Arena
+# ⚡ Lined
 
 **One railgun. One shot. One kill.**
 
-A browser-based, server-authoritative, Quake-style instagib FPS.<br/>
+A browser-based, server-authoritative, Quake-style railgun FPS.<br/>
 No health bars, no loadouts — the whole game is **aim and movement**.
 
-<a href="https://instagib.win"><strong>▶ &nbsp;PLAY NOW — instagib.win</strong></a><br/>
+<a href="https://lined.win"><strong>▶ &nbsp;PLAY NOW — lined.win</strong></a><br/>
 <sub>free · no download · no install · optional account</sub>
 
 <br/>
 
-[![CI](https://github.com/8tp/instagib-arena/actions/workflows/ci.yml/badge.svg)](https://github.com/8tp/instagib-arena/actions/workflows/ci.yml)
+[![CI](https://github.com/8tp/lined/actions/workflows/ci.yml/badge.svg)](https://github.com/8tp/lined/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 [![TypeScript](https://img.shields.io/badge/TypeScript-end_to_end-3178c6.svg)](tsconfig.json)
 
 <br/>
 
-<img src="public/og-image.png" alt="Instagib Arena — a browser-based Quake-style instagib FPS" width="720" />
+<img src="public/og-image.png" alt="Lined — a browser-based Quake-style railgun FPS" width="720" />
 
 <sub>Raw **Three.js** rendering · **64 Hz binary netcode** with lag compensation · one **Node** process (Express + `ws` + SQLite)</sub>
 
@@ -94,8 +94,8 @@ interesting parts are all in this repo.
 [`fnm`](https://github.com/Schniz/fnm) or `nvm`, e.g. `fnm use 20.19.0`.
 
 ```bash
-git clone https://github.com/8tp/instagib-arena.git
-cd instagib-arena
+git clone https://github.com/8tp/lined.git
+cd lined
 npm install
 npm run dev
 ```
@@ -105,7 +105,7 @@ npm run dev
 - **Vite** dev server on <http://localhost:5173> — the client, with HMR.
 - **Game server** on `:8787` — the WebSocket game + APIs.
 
-Vite proxies `/api` and `/ws/instagib` to the game server, so the browser always
+Vite proxies `/api` and `/ws/lined` to the game server, so the browser always
 talks to a **single origin** — exactly like production. Open
 <http://localhost:5173> and hit **Enter the arena**.
 
@@ -122,7 +122,7 @@ npm run serve
 
 In production the **single Node server** (default port `8787`) serves the built
 client from `dist/`, the APIs under `/api`, and the game socket at
-`/ws/instagib` — all on one port. Put any TLS terminator / reverse proxy /
+`/ws/lined` — all on one port. Put any TLS terminator / reverse proxy /
 CDN in front of it; the WebSocket rides the same origin. See
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the Railway + Cloudflare setup
 the live site runs on.
@@ -173,7 +173,7 @@ optional:
 | `PORT`          | `8787`             | Port the Node server listens on.                               |
 | `HOST`          | `0.0.0.0` (prod)   | Bind address.                                                  |
 | `DATA_DIR`      | `./data`           | Directory for runtime data (the SQLite DB).                    |
-| `DATABASE_PATH` | `./data/instagib.sqlite` | Explicit DB file path (overrides `DATA_DIR`).           |
+| `DATABASE_PATH` | `./data/lined.sqlite` | Explicit DB file path (overrides `DATA_DIR`).           |
 | `APP_BASE_URL`  | _(unset)_          | Production WebSocket origin allow-list. When set, only browsers loading the app from this origin may open the game socket. Unset = same-origin only. |
 | `ADMIN_USERNAMES` | _(unset)_        | Comma-separated account names auto-promoted to admin.          |
 
@@ -182,13 +182,13 @@ optional:
 ## Project structure
 
 ```
-instagib-arena/
+lined/
 ├─ index.html             # Vite entry (meta/OG/JSON-LD + crawlable noscript)
 ├─ vite.config.ts         # React + Tailwind plugins; dev proxy for /api + /ws
 ├─ src/
 │  ├─ main.tsx            # React root + router (/ and /play)
 │  ├─ pages/Landing.tsx   # marketing / controls splash
-│  ├─ InstagibClient.tsx  # the game client: canvas mount, HUD, menus, lobby
+│  ├─ LinedClient.tsx  # the game client: canvas mount, HUD, menus, lobby
 │  ├─ AdminDashboard.tsx  # /admin — metrics, players, feedback moderation
 │  └─ game/               # the Three.js engine (framework-agnostic)
 │     ├─ game.ts          #   main loop, match/HUD orchestration
@@ -204,7 +204,7 @@ instagib-arena/
 │     └─ …                #   audio, effects, hats, input, training, podium
 ├─ server/
 │  ├─ index.ts            # http + express static + /api + WS upgrade routing
-│  ├─ instagib-game.ts    # authoritative game server (modes, rooms, lag comp, anti-cheat)
+│  ├─ lined-game.ts    # authoritative game server (modes, rooms, lag comp, anti-cheat)
 │  ├─ db.ts               # better-sqlite3 store (stats, accounts, feedback, audit)
 │  ├─ auth.ts             # optional username/password accounts (cookie session)
 │  ├─ admin.ts            # admin metrics API + feedback moderation
@@ -233,7 +233,7 @@ owns spawns, tunables, and the wire format without pulling in a renderer.
 | [`docs/progression.md`](docs/progression.md) | XP / levels / credits / unlock design. |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Where this is going. |
 | [`docs/distribution-kit.md`](docs/distribution-kit.md) | Launch kit: portal listings, embeds, store copy. |
-| [`docs/instagib-arena-plan.md`](docs/instagib-arena-plan.md) | The original design doc (some of it aspirational). |
+| [`docs/lined-plan.md`](docs/lined-plan.md) | The original design doc (some of it aspirational). |
 
 ---
 
@@ -251,7 +251,7 @@ multiplayer match results, by contrast, are server-authoritative.
 ## Audio assets
 
 Announcer voice lines and multi-kill medal callouts ship as `.ogg` files in
-`public/sounds/instagib/`. The railgun **fire / hit / kill** SFX have no bundled
+`public/sounds/lined/`. The railgun **fire / hit / kill** SFX have no bundled
 clip and are **synthesized procedurally** via the Web Audio API at runtime. Drop
 a matching `.ogg` at the path listed in `src/game/audio.ts` (`SOUND_URLS`) to
 override any sound; missing announcer lines fall back to speech synthesis.
@@ -279,7 +279,7 @@ PRs and issues welcome — see [CONTRIBUTING.md](CONTRIBUTING.md). Contributions
 require agreeing to the lightweight [Contributor License Agreement](CLA.md) via
 the checkbox in the pull request template. Found a bug or have an idea? Use the
 in-game **Send feedback** button (it lands in the admin panel) or
-[open an issue](https://github.com/8tp/instagib-arena/issues/new/choose).
+[open an issue](https://github.com/8tp/lined/issues/new/choose).
 
 ## Security
 

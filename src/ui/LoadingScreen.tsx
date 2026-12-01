@@ -130,7 +130,7 @@ export const LoadingScreen = memo(function LoadingScreen({
           <line x1='3' y1='16' x2='11' y2='16' stroke='currentColor' strokeWidth='2.5' />
           <line x1='21' y1='16' x2='29' y2='16' stroke='currentColor' strokeWidth='2.5' />
         </svg>
-        Instagib Arena
+        Lined
       </div>
 
       <div className='absolute inset-x-6 bottom-10 flex flex-col gap-8 sm:inset-x-12 sm:bottom-14 lg:flex-row lg:items-end lg:justify-between'>

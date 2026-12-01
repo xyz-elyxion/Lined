@@ -1,4 +1,4 @@
-// Settings defaults + share codes. Split out of InstagibClient.tsx so the
+// Settings defaults + share codes. Split out of LinedClient.tsx so the
 // Settings UI (src/settings/*) and the client shell share one source of truth.
 import {
   DEFAULT_BOT_DIFFICULTY,

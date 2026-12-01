@@ -3,7 +3,7 @@ import { MAPS } from '../game/map';
 import { wavedashInviteLink, copyWavedashLink } from '../wavedash';
 
 // Helpers shared by the lobby surfaces AND the in-match overlays in
-// InstagibClient (vote screen, HUD chat) — kept here so both import one copy.
+// LinedClient (vote screen, HUD chat) — kept here so both import one copy.
 
 export const CHAT_CLIENT_MAX_LEN = 240;
 

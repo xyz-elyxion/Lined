@@ -1,4 +1,4 @@
-// Instagib Ops — the admin console (/admin). A sticky header with live
+// Lined Ops — the admin console (/admin). A sticky header with live
 // telemetry and two tab groups: OBSERVE (read-only metrics) and OPERATE (tabs
 // that change accounts: items, codes, gifts, feedback moderation). Gated on
 // isAdmin here (UX) and server-side (every /api/admin/* route runs
@@ -94,7 +94,7 @@ export default function AdminDashboard() {
       <Centered>
         <div className='flex flex-col items-center gap-3 text-center'>
           <span className='adm-mark'>
-            Instagib <b>Ops</b>
+            Lined <b>Ops</b>
           </span>
           <p className='text-[var(--adm-ink-2)]'>{auth.account ? 'This console is for staff accounts.' : 'Sign in with a staff account to use the console.'}</p>
           <a href='/play' className='adm-btn'>
@@ -111,7 +111,7 @@ export default function AdminDashboard() {
         <div className='mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-6 pt-3'>
           <div className='flex items-center gap-4'>
             <a href='/play' className='adm-mark' title='Back to the arena'>
-              Instagib <b>Ops</b>
+              Lined <b>Ops</b>
             </a>
             <span className='adm-telemetry' aria-live='polite'>
               <span className='adm-pulse' data-off={live ? undefined : ''} aria-hidden />

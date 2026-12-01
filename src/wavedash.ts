@@ -26,7 +26,7 @@ let initialized = false;
 // The public game URL lets each invitee receive their own frame and identity.
 export function wavedashInviteLink(roomId: string): string | null {
   if (!wavedashBuild) return null;
-  const url = new URL('https://wavedash.com/games/instagib-arena');
+  const url = new URL('https://wavedash.com/games/lined');
   url.searchParams.set('wvdsh_join', roomId);
   return url.href;
 }

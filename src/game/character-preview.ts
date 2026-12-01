@@ -109,7 +109,7 @@ const FRAMES: Record<PreviewView, Framing> = {
 
 function savedName(): string {
   try {
-    return localStorage.getItem('instagib-name') ?? '';
+    return localStorage.getItem('lined-name') ?? '';
   } catch {
     return '';
   }

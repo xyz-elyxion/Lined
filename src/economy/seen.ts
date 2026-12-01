@@ -1,7 +1,7 @@
 // "NEW" tracking for inventory instances. The seen set lives in localStorage
 // per account; the very first visit baselines everything already owned (no
 // wall of NEW badges).
-const KEY = 'instagib-econ-seen:';
+const KEY = 'lined-econ-seen:';
 
 export function loadSeen(owner: string): Set<string> | null {
   try {

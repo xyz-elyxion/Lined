@@ -4,7 +4,7 @@
 // nothing in this file may affect movement, hit detection, or weapon balance.
 //
 // v1 ships the kill-effect slot end-to-end (the "explosion when you frag
-// someone" — modelled on Ratz Instagib's selectable death animations and
+// someone" — modelled on Ratz Lined's selectable death animations and
 // Quakecraft's firework "barrels"). Future slots (rail beam color, crosshair,
 // name color, announcer) slot in next to KILL_EFFECTS using the same shape.
 
@@ -78,7 +78,7 @@ export const KILL_EFFECTS: readonly KillEffectCosmetic[] = [
   { id: 'ember',       name: 'Pyre',        blurb: 'A rising column of embers and drifting sparks.',         rarity: 'rare',   source: { type: 'credits', price: 800 } },
   { id: 'gibstorm',    name: 'Gibstorm',    blurb: 'A violent, heavy shard explosion that rains down.',      rarity: 'epic',   source: { type: 'level', level: 43 } },
   { id: 'singularity', name: 'Singularity', blurb: 'Collapses inward to a point, then detonates white-hot.', rarity: 'legendary', source: { type: 'credits', price: 3000 } },
-  // Finisher wave 2 — full death animations (Ratz-Instagib flavoured).
+  // Finisher wave 2 — full death animations (Ratz-Lined flavoured).
   { id: 'shatter',     name: 'Glass Jaw',   blurb: 'The body shatters like glass into glinting shards.',     rarity: 'rare',      source: { type: 'credits', price: 900 } },
   { id: 'confetti',    name: 'Party Foul',  blurb: 'Pops like a party cannon: confetti and streamers.',      rarity: 'rare',      source: { type: 'level', level: 37 } },
   { id: 'derez',       name: 'Derez',       blurb: 'Sliced into glowing bands that scatter and blink out.',  rarity: 'epic',      source: { type: 'level', level: 59 } },
@@ -265,7 +265,7 @@ export function isSpawnEffect(id: string): boolean {
 // ── Hat slot ─────────────────────────────────────────────────────────────────
 // A glTF model worn on the player model's head bone (mixamorigHead). `model` is
 // a path under public/; null = bare-headed (the free default). Models are
-// CC-BY 3.0 from Poly Pizza — see public/models/instagib/hats/ATTRIBUTION.md.
+// CC-BY 3.0 from Poly Pizza — see public/models/lined/hats/ATTRIBUTION.md.
 export const DEFAULT_HAT = 'hat.none';
 // Hats are code-built now (src/game/wearables/); `model` is only a truthy "is a
 // real hat" marker for the legacy consumers.

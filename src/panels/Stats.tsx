@@ -2,7 +2,7 @@ import { apiFetch } from '../backend';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { ModalShell, Skeleton } from '../deck';
 import { rankedTier } from '../game/constants';
-import type { InstagibProfile } from '../app-types';
+import type { LinedProfile } from '../app-types';
 import { PanelCard, PanelState, Ring } from './parts';
 
 // Career dashboard: level + XP up top, then a grid of KPI cards (accuracy ring,
@@ -42,7 +42,7 @@ function Kpi({
 }
 
 export function StatsModal({ onClose }: { onClose: () => void }) {
-  const [profile, setProfile] = useState<InstagibProfile | null>(null);
+  const [profile, setProfile] = useState<LinedProfile | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [nonce, setNonce] = useState(0);
 
@@ -51,7 +51,7 @@ export function StatsModal({ onClose }: { onClose: () => void }) {
     setState('loading');
     apiFetch('/api/profile')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('profile unavailable'))))
-      .then((d: { profile?: InstagibProfile }) => {
+      .then((d: { profile?: LinedProfile }) => {
         if (!active) return;
         setProfile(d.profile ?? null);
         setState('ready');

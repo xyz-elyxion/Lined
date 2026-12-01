@@ -324,7 +324,7 @@ export class Bot {
     if (!this.state.alive) return;
     this.state.alive = false;
     this.state.respawnTimer = BOT_RESPAWN_DELAY;
-    // Instagib: the body bursts into its armour chunks where it stood; step()
+    // Lined: the body bursts into its armour chunks where it stood; step()
     // hides it once they've shrunk away. Capsule fallback: vanish at once.
     let floor: GibFloor = null;
     if (this.brain.onGround) floor = { y: this.state.pos.y };

@@ -4,7 +4,7 @@
 // players), weekly retention cohorts, sampled concurrency, and the admin player search.
 //
 // Everything reads data we already keep — the audit log (indexed on
-// (event, ts)), instagib_items / instagib_users / instagib_stats. Date ranges
+// (event, ts)), lined_items / lined_users / lined_stats. Date ranges
 // are clamped (≤ 90 days, ≤ 12 cohort weeks) so every query is an index range
 // or a bounded GROUP BY on a small Railway box. All SQL is parameterized.
 
@@ -32,12 +32,12 @@ function st(sql: string): Statement<unknown[]> {
   return s;
 }
 
-// Mint-mix queries range over instagib_items.created_at; one additive index keeps
+// Mint-mix queries range over lined_items.created_at; one additive index keeps
 // that a range scan instead of a table scan. Created lazily on first use.
 let itemsIndexed = false;
 function ensureItemsIndex(): void {
   if (itemsIndexed) return;
-  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_items_created ON instagib_items(created_at)`);
+  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_items_created ON lined_items(created_at)`);
   itemsIndexed = true;
 }
 
@@ -81,7 +81,7 @@ const HIT_COLS = `u.id, u.username, u.created_at, u.is_admin, u.is_verified,
   COALESCE(s.level, 1) AS level, COALESCE(s.credits, 0) AS credits, COALESCE(s.free_rolls, 0) AS rolls,
   COALESCE(s.total_games, 0) AS games, COALESCE(s.total_kills, 0) AS kills, COALESCE(s.total_deaths, 0) AS deaths,
   COALESCE(s.total_wins, 0) AS wins, MAX(COALESCE(s.updated_at, 0), u.created_at) AS last_seen,
-  (SELECT COUNT(*) FROM instagib_items i WHERE i.owner_id = u.id AND i.state IN ('owned','listed')) AS items`;
+  (SELECT COUNT(*) FROM lined_items i WHERE i.owner_id = u.id AND i.state IN ('owned','listed')) AS items`;
 const toHit = (r: HitRow): AdminPlayerHit => ({
   id: r.id,
   userName: r.username,
@@ -108,13 +108,13 @@ export function searchPlayers(qRaw: string, limitRaw: number): AdminPlayerHit[] 
   const q = qRaw.trim().toLowerCase().slice(0, 40);
   if (!q) {
     return (
-      st(`SELECT ${HIT_COLS} FROM instagib_users u LEFT JOIN instagib_stats s ON s.player_id = u.id
+      st(`SELECT ${HIT_COLS} FROM lined_users u LEFT JOIN lined_stats s ON s.player_id = u.id
            ORDER BY last_seen DESC LIMIT ?`).all(limit) as HitRow[]
     ).map(toHit);
   }
   const e = likeEscape(q);
   return (
-    st(`SELECT ${HIT_COLS} FROM instagib_users u LEFT JOIN instagib_stats s ON s.player_id = u.id
+    st(`SELECT ${HIT_COLS} FROM lined_users u LEFT JOIN lined_stats s ON s.player_id = u.id
          WHERE u.username_lower LIKE ? ESCAPE '\\' OR u.id = ?
          ORDER BY (u.username_lower = ?) DESC, (u.username_lower LIKE ? ESCAPE '\\') DESC, last_seen DESC
          LIMIT ?`).all(`%${e}%`, qRaw.trim(), q, `${e}%`, limit) as HitRow[]
@@ -125,7 +125,7 @@ export function searchPlayers(qRaw: string, limitRaw: number): AdminPlayerHit[] 
 export function playerCard(key: string): AdminPlayerHit | null {
   const k = key.trim();
   if (!k) return null;
-  const r = st(`SELECT ${HIT_COLS} FROM instagib_users u LEFT JOIN instagib_stats s ON s.player_id = u.id
+  const r = st(`SELECT ${HIT_COLS} FROM lined_users u LEFT JOIN lined_stats s ON s.player_id = u.id
                  WHERE u.id = ? OR u.username_lower = ? LIMIT 1`).get(k, k.toLowerCase()) as HitRow | undefined;
   return r ? toHit(r) : null;
 }
@@ -204,7 +204,7 @@ function econDaily(from: number, to: number): Map<number, EconDay> {
   };
   const byDay = (event: string, expr: string, extra = '') =>
     st(`SELECT CAST(ts/${DAY_MS} AS INTEGER) AS d, COUNT(*) AS n, COALESCE(SUM(${expr}), 0) AS v
-          FROM instagib_audit WHERE event = ? AND ts >= ? AND ts < ? ${extra} GROUP BY d`).all(event, from, to) as DayN[];
+          FROM lined_audit WHERE event = ? AND ts >= ? AND ts < ? ${extra} GROUP BY d`).all(event, from, to) as DayN[];
 
   // Match payouts: the credits actually paid (logged since the match row carried
   // `credits`); older rows fall back to floor(xp × CREDITS_PER_XP). Guests earn nothing.
@@ -223,7 +223,7 @@ function econDaily(from: number, to: number): Map<number, EconDay> {
   // Case opens, split by case.
   const cases = st(`SELECT CAST(ts/${DAY_MS} AS INTEGER) AS d, json_extract(detail, '$.case') AS c, COUNT(*) AS n,
                            COALESCE(SUM(json_extract(detail, '$.cost')), 0) AS v
-                      FROM instagib_audit WHERE event = 'case.open' AND ts >= ? AND ts < ? GROUP BY d, c`).all(from, to) as (DayN & { c: string | null })[];
+                      FROM lined_audit WHERE event = 'case.open' AND ts >= ? AND ts < ? GROUP BY d, c`).all(from, to) as (DayN & { c: string | null })[];
   for (const r of cases) {
     const x = at(r.d);
     x.caseOpens += r.n;
@@ -232,7 +232,7 @@ function econDaily(from: number, to: number): Map<number, EconDay> {
     x.cases[k] = (x.cases[k] ?? 0) + r.n;
   }
   ensureItemsIndex();
-  const minted = st(`SELECT CAST(created_at/${DAY_MS} AS INTEGER) AS d, COUNT(*) AS n FROM instagib_items
+  const minted = st(`SELECT CAST(created_at/${DAY_MS} AS INTEGER) AS d, COUNT(*) AS n FROM lined_items
                       WHERE created_at >= ? AND created_at < ? AND origin <> 'legacy' GROUP BY d`).all(from, to) as DayN[];
   for (const r of minted) at(r.d).minted += r.n;
   for (const x of days.values()) {
@@ -260,11 +260,11 @@ export function getEconomyMetrics(daysRaw: number, now = Date.now()): EconomyMet
   for (let d = start; d <= today; d++) series.push(cur.get(d) ?? { ...emptyFlows(), date: dayISO(d), cases: {} });
 
   const bal = st(`SELECT COALESCE(SUM(credits), 0) AS c, COALESCE(SUM(free_rolls), 0) AS r,
-                         SUM(CASE WHEN credits > 0 THEN 1 ELSE 0 END) AS h FROM instagib_stats`).get() as { c: number; r: number; h: number | null };
+                         SUM(CASE WHEN credits > 0 THEN 1 ELSE 0 END) AS h FROM lined_stats`).get() as { c: number; r: number; h: number | null };
 
   // What's held right now: one grouped pass over live items (def × quality × tier override).
   const held = st(`SELECT def, quality, json_extract(attrs, '$.tier') AS t, state, COUNT(*) AS n
-                     FROM instagib_items WHERE state IN ('owned','listed') GROUP BY def, quality, t, state`).all() as {
+                     FROM lined_items WHERE state IN ('owned','listed') GROUP BY def, quality, t, state`).all() as {
     def: string;
     quality: string;
     t: unknown;
@@ -293,7 +293,7 @@ export function getEconomyMetrics(daysRaw: number, now = Date.now()): EconomyMet
   }
 
   ensureItemsIndex();
-  const mintRows = st(`SELECT def, origin, json_extract(attrs, '$.tier') AS t, COUNT(*) AS n FROM instagib_items
+  const mintRows = st(`SELECT def, origin, json_extract(attrs, '$.tier') AS t, COUNT(*) AS n FROM lined_items
                         WHERE created_at >= ? AND origin <> 'legacy' GROUP BY def, origin, t`).all(from) as { def: string; origin: string; t: unknown; n: number }[];
   const byOrigin = new Map<string, number>();
   const mintTier = new Map<Tier, number>();
@@ -354,9 +354,9 @@ const LENGTH_EDGES = [2, 4, 6, 8, 10, 15]; // minutes; last bucket is 15+
 
 function matchLength(from: number, to: number, prevFrom: number): MatchLength {
   const avg = (a: number, b: number): number | null =>
-    (st(`SELECT AVG(${LEN}) AS v FROM instagib_audit WHERE ${LENGTH_WHERE}`).get(a, b) as { v: number | null }).v;
+    (st(`SELECT AVG(${LEN}) AS v FROM lined_audit WHERE ${LENGTH_WHERE}`).get(a, b) as { v: number | null }).v;
   const rows = st(`SELECT CAST(${LEN} / 60000 AS INTEGER) AS m, COUNT(*) AS n
-                     FROM instagib_audit WHERE ${LENGTH_WHERE} GROUP BY m`).all(from, to) as { m: number; n: number }[];
+                     FROM lined_audit WHERE ${LENGTH_WHERE} GROUP BY m`).all(from, to) as { m: number; n: number }[];
   const buckets = LENGTH_EDGES.map((hi, i) => ({ label: i === 0 ? `<${hi}m` : `${LENGTH_EDGES[i - 1]}–${hi}m`, n: 0 }));
   buckets.push({ label: `${LENGTH_EDGES[LENGTH_EDGES.length - 1]}m+`, n: 0 });
   let measured = 0;
@@ -366,7 +366,7 @@ function matchLength(from: number, to: number, prevFrom: number): MatchLength {
     buckets[i < 0 ? buckets.length - 1 : i].n += r.n;
   }
   const byMode = st(`SELECT ${MODE_KEY} AS mode, COUNT(*) AS n, AVG(${LEN}) AS avgMs
-                       FROM instagib_audit WHERE ${LENGTH_WHERE} GROUP BY mode ORDER BY n DESC`).all(from, to) as MatchLength['byMode'];
+                       FROM lined_audit WHERE ${LENGTH_WHERE} GROUP BY mode ORDER BY n DESC`).all(from, to) as MatchLength['byMode'];
   const a = avg(from, to);
   const p = avg(prevFrom, from);
   return { measured, avgMs: a == null ? null : Math.round(a), prevAvgMs: p == null ? null : Math.round(p), buckets, byMode: byMode.map((m) => ({ ...m, avgMs: Math.round(m.avgMs) })) };
@@ -376,7 +376,7 @@ const MODE_KEY = `CASE WHEN json_extract(detail, '$.offline') = 1 THEN 'practice
 
 function activeSince(from: number, to: number): number {
   return (
-    st(`SELECT COUNT(DISTINCT actor_id) AS n FROM instagib_audit
+    st(`SELECT COUNT(DISTINCT actor_id) AS n FROM lined_audit
          WHERE event IN ('match','login') AND actor_id <> '' AND ts >= ? AND ts < ?`).get(from, to) as { n: number }
   ).n;
 }
@@ -385,9 +385,9 @@ function engagementTotals(from: number, to: number): EngagementTotals {
   const m = st(`SELECT COUNT(*) AS n,
                        SUM(CASE WHEN COALESCE(json_extract(detail, '$.offline'), 0) = 1 THEN 0 ELSE 1 END) AS online,
                        SUM(CASE WHEN actor_id = '' THEN 1 ELSE 0 END) AS guest
-                  FROM instagib_audit WHERE event = 'match' AND ts >= ? AND ts < ?`).get(from, to) as { n: number; online: number | null; guest: number | null };
-  const logins = (st(`SELECT COUNT(*) AS n FROM instagib_audit WHERE event = 'login' AND ts >= ? AND ts < ?`).get(from, to) as { n: number }).n;
-  const regs = (st(`SELECT COUNT(*) AS n FROM instagib_users WHERE created_at >= ? AND created_at < ?`).get(from, to) as { n: number }).n;
+                  FROM lined_audit WHERE event = 'match' AND ts >= ? AND ts < ?`).get(from, to) as { n: number; online: number | null; guest: number | null };
+  const logins = (st(`SELECT COUNT(*) AS n FROM lined_audit WHERE event = 'login' AND ts >= ? AND ts < ?`).get(from, to) as { n: number }).n;
+  const regs = (st(`SELECT COUNT(*) AS n FROM lined_users WHERE created_at >= ? AND created_at < ?`).get(from, to) as { n: number }).n;
   return { matches: m.n, onlineMatches: m.online ?? 0, guestMatches: m.guest ?? 0, players: activeSince(from, to), newAccounts: regs, logins };
 }
 
@@ -398,19 +398,19 @@ export function getEngagementMetrics(daysRaw: number, now = Date.now()): Engagem
   const from = start * DAY_MS;
   const to = (today + 1) * DAY_MS;
 
-  const dauRows = st(`SELECT CAST(ts/${DAY_MS} AS INTEGER) AS d, COUNT(DISTINCT actor_id) AS n FROM instagib_audit
+  const dauRows = st(`SELECT CAST(ts/${DAY_MS} AS INTEGER) AS d, COUNT(DISTINCT actor_id) AS n FROM lined_audit
                        WHERE event IN ('match','login') AND actor_id <> '' AND ts >= ? GROUP BY d`).all(from) as DayN[];
   const modeRows = st(`SELECT CAST(ts/${DAY_MS} AS INTEGER) AS d, ${MODE_KEY} AS m, COUNT(*) AS n,
                               SUM(CASE WHEN actor_id = '' THEN 1 ELSE 0 END) AS v
-                         FROM instagib_audit WHERE event = 'match' AND ts >= ? GROUP BY d, m`).all(from) as (DayN & { m: string })[];
-  const regRows = st(`SELECT CAST(created_at/${DAY_MS} AS INTEGER) AS d, COUNT(*) AS n FROM instagib_users WHERE created_at >= ? GROUP BY d`).all(from) as DayN[];
-  const hourRows = st(`SELECT CAST((ts % ${DAY_MS}) / 3600000 AS INTEGER) AS h, COUNT(*) AS n FROM instagib_audit
+                         FROM lined_audit WHERE event = 'match' AND ts >= ? GROUP BY d, m`).all(from) as (DayN & { m: string })[];
+  const regRows = st(`SELECT CAST(created_at/${DAY_MS} AS INTEGER) AS d, COUNT(*) AS n FROM lined_users WHERE created_at >= ? GROUP BY d`).all(from) as DayN[];
+  const hourRows = st(`SELECT CAST((ts % ${DAY_MS}) / 3600000 AS INTEGER) AS h, COUNT(*) AS n FROM lined_audit
                         WHERE event = 'match' AND ts >= ? GROUP BY h`).all(from) as { h: number; n: number }[];
   const top = st(`SELECT actor_id AS id, MAX(actor_name) AS name, COUNT(*) AS matches,
                          SUM(CASE WHEN json_extract(detail, '$.won') = 1 THEN 1 ELSE 0 END) AS wins,
                          COALESCE(SUM(json_extract(detail, '$.kills')), 0) AS kills,
                          COALESCE(SUM(json_extract(detail, '$.deaths')), 0) AS deaths
-                    FROM instagib_audit WHERE event = 'match' AND actor_id <> '' AND ts >= ?
+                    FROM lined_audit WHERE event = 'match' AND actor_id <> '' AND ts >= ?
                    GROUP BY actor_id ORDER BY matches DESC, kills DESC LIMIT 10`).all(from) as EngagementMetrics['topPlayers'];
 
   const map = new Map<number, EngagementDay>();
@@ -461,7 +461,7 @@ export type Cohort = { start: string; size: number; active: number[] }; // activ
 export function getWeeklyCohorts(weeksRaw: number, now = Date.now()): { weeks: number; cohorts: Cohort[] } {
   const weeks = clampInt(weeksRaw, 2, 12);
   const origin = (dayIndex(now) + 1) * DAY_MS - weeks * WEEK_MS; // start of cohort week 0
-  const users = st(`SELECT id, created_at FROM instagib_users WHERE created_at >= ?`).all(origin) as { id: string; created_at: number }[];
+  const users = st(`SELECT id, created_at FROM lined_users WHERE created_at >= ?`).all(origin) as { id: string; created_at: number }[];
   const cohortOf = new Map<string, { c: number; t: number }>();
   const cohorts: Cohort[] = Array.from({ length: weeks }, (_, i) => ({
     start: new Date(origin + i * WEEK_MS).toISOString().slice(0, 10),
@@ -475,7 +475,7 @@ export function getWeeklyCohorts(weeksRaw: number, now = Date.now()): { weeks: n
     cohortOf.set(u.id, { c, t: u.created_at });
   }
   if (cohortOf.size) {
-    const act = st(`SELECT actor_id AS id, CAST((ts - ?) / ${WEEK_MS} AS INTEGER) AS w FROM instagib_audit
+    const act = st(`SELECT actor_id AS id, CAST((ts - ?) / ${WEEK_MS} AS INTEGER) AS w FROM lined_audit
                      WHERE event IN ('match','login') AND actor_id <> '' AND ts >= ? GROUP BY actor_id, w`).all(origin, origin) as { id: string; w: number }[];
     for (const r of act) {
       const u = cohortOf.get(r.id);
@@ -489,14 +489,14 @@ export function getWeeklyCohorts(weeksRaw: number, now = Date.now()): { weeks: n
 
 // ── Concurrency sampler ─────────────────────────────────────────────────────
 // Online/in-match counts only exist live, so sample them once a minute into
-// instagib_concurrency (survives deploys; pruned to 90 days ≈ 130k tiny rows).
+// lined_concurrency (survives deploys; pruned to 90 days ≈ 130k tiny rows).
 type Live = { online: number; inMatch: number; rooms: number };
 export type ConcurrencySample = { ts: number; online: number; inMatch: number; rooms: number };
 const SAMPLE_KEEP_MS = 90 * DAY_MS;
 let sampler: ReturnType<typeof setInterval> | null = null;
 
 function ensureConcurrencyTable(): void {
-  sqlite.exec(`CREATE TABLE IF NOT EXISTS instagib_concurrency (
+  sqlite.exec(`CREATE TABLE IF NOT EXISTS lined_concurrency (
     ts INTEGER PRIMARY KEY,
     online INTEGER NOT NULL,
     in_match INTEGER NOT NULL,
@@ -512,8 +512,8 @@ export function startConcurrencySampler(source: () => Live): void {
     try {
       const l = source();
       const now = Date.now();
-      st(`INSERT OR REPLACE INTO instagib_concurrency (ts, online, in_match, rooms) VALUES (?, ?, ?, ?)`).run(now, l.online, l.inMatch, l.rooms);
-      if (ticks++ % 60 === 0) st(`DELETE FROM instagib_concurrency WHERE ts < ?`).run(now - SAMPLE_KEEP_MS);
+      st(`INSERT OR REPLACE INTO lined_concurrency (ts, online, in_match, rooms) VALUES (?, ?, ?, ?)`).run(now, l.online, l.inMatch, l.rooms);
+      if (ticks++ % 60 === 0) st(`DELETE FROM lined_concurrency WHERE ts < ?`).run(now - SAMPLE_KEEP_MS);
     } catch {
       /* the socket isn't up yet (or the DB is busy) — skip this tick */
     }
@@ -538,9 +538,9 @@ export function getConcurrency(hoursRaw = 24): {
   ensureConcurrencyTable();
   const hours = clampInt(hoursRaw, 1, 24 * 90);
   const from = Date.now() - hours * 3_600_000;
-  const rows = (st(`SELECT ts, online, in_match, rooms FROM instagib_concurrency WHERE ts >= ? ORDER BY ts`).all(from) as SampleRow[]).map(toSample);
-  const first = st(`SELECT MIN(ts) AS ts FROM instagib_concurrency`).get() as { ts: number | null };
-  const peakRow = st(`SELECT ts, online, in_match, rooms FROM instagib_concurrency ORDER BY online DESC, ts DESC LIMIT 1`).get() as SampleRow | undefined;
+  const rows = (st(`SELECT ts, online, in_match, rooms FROM lined_concurrency WHERE ts >= ? ORDER BY ts`).all(from) as SampleRow[]).map(toSample);
+  const first = st(`SELECT MIN(ts) AS ts FROM lined_concurrency`).get() as { ts: number | null };
+  const peakRow = st(`SELECT ts, online, in_match, rooms FROM lined_concurrency ORDER BY online DESC, ts DESC LIMIT 1`).get() as SampleRow | undefined;
   let pWin: ConcurrencySample | null = null;
   for (const s of rows) if (!pWin || s.online > pWin.online) pWin = s;
   const out: ConcurrencySample[] = [];
@@ -576,9 +576,9 @@ export function recentMatchesByTime(limitRaw: number, before?: { ts: number; id:
   const limit = clampInt(limitRaw, 1, 200);
   const rows = (
     before
-      ? st(`SELECT id, ts, actor_id, actor_name, detail FROM instagib_audit
+      ? st(`SELECT id, ts, actor_id, actor_name, detail FROM lined_audit
              WHERE event = 'match' AND (ts < ? OR (ts = ? AND id < ?)) ORDER BY ts DESC, id DESC LIMIT ?`).all(before.ts, before.ts, before.id, limit)
-      : st(`SELECT id, ts, actor_id, actor_name, detail FROM instagib_audit WHERE event = 'match' ORDER BY ts DESC, id DESC LIMIT ?`).all(limit)
+      : st(`SELECT id, ts, actor_id, actor_name, detail FROM lined_audit WHERE event = 'match' ORDER BY ts DESC, id DESC LIMIT ?`).all(limit)
   ) as { id: number; ts: number; actor_id: string; actor_name: string; detail: string }[];
   const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
   return rows.map((r) => {
@@ -642,7 +642,7 @@ export function getFunnel(daysRaw: number, now = Date.now()): FunnelDay[] {
   const steps = st(
     `SELECT CAST(ts/${DAY_MS} AS INTEGER) AS d, json_extract(detail, '$.step') AS step,
             json_extract(detail, '$.src') AS src, COUNT(*) AS n
-       FROM instagib_audit WHERE event = 'funnel' AND ts >= ? GROUP BY d, step, src`,
+       FROM lined_audit WHERE event = 'funnel' AND ts >= ? GROUP BY d, step, src`,
   ).all(from) as { d: number; step: string; src: string | null; n: number }[];
   for (const s of steps) {
     const r = row(s.d, s.src === 'wavedash' ? 'wavedash' : 'web');
@@ -653,7 +653,7 @@ export function getFunnel(daysRaw: number, now = Date.now()): FunnelDay[] {
   const signins = st(
     `SELECT CAST(a.ts/${DAY_MS} AS INTEGER) AS d, a.event AS event,
             CASE WHEN w.user_id IS NOT NULL THEN 'wavedash' ELSE 'web' END AS src, COUNT(*) AS n
-       FROM instagib_audit a LEFT JOIN instagib_wavedash_accounts w ON w.user_id = a.actor_id
+       FROM lined_audit a LEFT JOIN lined_wavedash_accounts w ON w.user_id = a.actor_id
       WHERE a.event IN ('register', 'login') AND a.ts >= ? GROUP BY d, a.event, src`,
   ).all(from) as { d: number; event: string; src: 'web' | 'wavedash'; n: number }[];
   for (const s of signins) {
@@ -665,7 +665,7 @@ export function getFunnel(daysRaw: number, now = Date.now()): FunnelDay[] {
     `SELECT CAST(a.ts/${DAY_MS} AS INTEGER) AS d,
             CASE WHEN a.actor_id = '' THEN 'guest' WHEN w.user_id IS NOT NULL THEN 'wavedash' ELSE 'web' END AS src,
             COUNT(*) AS n, COUNT(DISTINCT CASE WHEN a.actor_id <> '' THEN a.actor_id ELSE a.ip END) AS u
-       FROM instagib_audit a LEFT JOIN instagib_wavedash_accounts w ON w.user_id = a.actor_id
+       FROM lined_audit a LEFT JOIN lined_wavedash_accounts w ON w.user_id = a.actor_id
       WHERE a.event = 'match' AND a.ts >= ? GROUP BY d, src`,
   ).all(from) as { d: number; src: FunnelDay['src']; n: number; u: number }[];
   for (const m of matches) {

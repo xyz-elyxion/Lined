@@ -25,7 +25,7 @@ const numArg = (name: string, fallback: number): number => {
   const n = Number(process.argv[i + 1]);
   return Number.isFinite(n) ? n : fallback;
 };
-const URL_ = 'ws://localhost:8787/ws/instagib';
+const URL_ = 'ws://localhost:8787/ws/lined';
 const ORIGIN = 'http://localhost:5173';
 const FIXED = process.argv.includes('--fixed');
 const SPEED = numArg('speed', 12);

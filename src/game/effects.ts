@@ -91,7 +91,7 @@ function spray(pool: FxPool, x: number, y: number, z: number, color: number, o: 
 
 // ── Kill styles ─────────────────────────────────────────────────────────────
 // A punchy pop at the kill that confirms the frag without blocking the view.
-// The STYLE is the killer's finisher (cosmetics.ts) — Ratz-Instagib flavoured:
+// The STYLE is the killer's finisher (cosmetics.ts) — Ratz-Lined flavoured:
 // vivid additive energy, and for the default-ish styles it's in the VICTIM's
 // colour (`tint`). The victim's own death animation (character/gibs.ts)
 // carries the body — chunks, voxels, shards, confetti, ash — so these add

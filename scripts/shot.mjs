@@ -159,7 +159,7 @@ async function main() {
   await send('Emulation.setDeviceMetricsOverride', { width: vw, height: vh, deviceScaleFactor: 1, mobile: false });
   // Skip first-run onboarding and give the profile a name.
   await send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `try{localStorage.setItem('instagib-onboarded','1');if(!localStorage.getItem('instagib-name'))localStorage.setItem('instagib-name','shot');}catch(e){}`,
+    source: `try{localStorage.setItem('lined-onboarded','1');if(!localStorage.getItem('lined-name'))localStorage.setItem('lined-name','shot');}catch(e){}`,
   });
   if (cookie) {
     await send('Network.enable');

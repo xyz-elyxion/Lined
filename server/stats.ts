@@ -101,7 +101,7 @@ statsRouter.post('/stats', (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
 
   // OFFLINE-ONLY. Online matches are recorded by the authoritative game server
-  // (server/instagib-game.ts → recordMatch, pushed as a WS `progression`
+  // (server/lined-game.ts → recordMatch, pushed as a WS `progression`
   // message), so this only accepts bot/practice matches (`offline: true`):
   // XP-only (never career totals, leaderboards or titles), scaled down, capped
   // per UTC day, and it never advances challenges or the first-win bonus. The

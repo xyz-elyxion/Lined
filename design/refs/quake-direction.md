@@ -1,8 +1,8 @@
-# Direction: Quake instagib, not a tech demo
+# Direction: Quake lined, not a tech demo
 
-The bar is **Quake III Arena / Quake Live instagib**, with Quake Champions for modern material
+The bar is **Quake III Arena / Quake Live lined**, with Quake Champions for modern material
 quality and Diabotical for UI crispness. When a choice is unclear, ask: "would this look at
-home in a Quake Live instagib server in 2026?" `design/refs/` has no images yet, so this file
+home in a Quake Live lined server in 2026?" `design/refs/` has no images yet, so this file
 describes the target in words. Critics judge against it plus `rubric.md`.
 
 ## What reads as "tech demo" today (the baseline)
@@ -10,7 +10,7 @@ describes the target in words. Critics judge against it plus `rubric.md`.
   is the trim colour. Nothing explains where the light comes from; lighting is even and flat.
 - Enemies are a small tan camo soldier that blends into the walls.
 - The railgun is a boxy rectangle with a glowing strip.
-- A kill is a character falling over, not an instagib.
+- A kill is a character falling over, not an lined.
 - Sound is five procedural blips: no footsteps, jumps, landings, ambience.
 - Menus look like a SaaS dashboard (panels, chat, tiny caps labels). No loading screen: you
   click and the world pops in.
@@ -26,7 +26,7 @@ describes the target in words. Critics judge against it plus `rubric.md`.
 3. **The railgun is the star.** Iconic long silhouette, energy coils/rings whose glow shows the
    recharge, a beam with a white-hot core and a spiral or rings that fade, a crunchy discharge,
    and impact sparks plus a scorch mark.
-4. **Instagib means gibs.** A kill bursts the body into chunks and energy, fast and punchy,
+4. **Lined means gibs.** A kill bursts the body into chunks and energy, fast and punchy,
    without covering the crosshair line for long.
 5. **Sound is half the feel.** A layered rail shot (thump, crack, ring tail), a crisp hit
    tick, movement sounds (jump grunt, landing thud, footsteps, dash whoosh), per-map ambience.

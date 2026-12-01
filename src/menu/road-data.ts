@@ -10,7 +10,7 @@ import { ALL_COSMETICS, cosmeticById, type CosmeticSlot } from '../game/cosmetic
 import { itemDef } from '../game/items/catalog';
 import { TIER_META } from '../game/items/types';
 import { CAREER_ROAD, MAX_LEVEL, type RoadReward, type RoadStep } from '../game/progression';
-import type { InstagibProfile } from '../app-types';
+import type { LinedProfile } from '../app-types';
 
 export type RoadNode = { level: number; rewards: RoadReward[] };
 
@@ -83,14 +83,14 @@ export function nextRoadStep(level: number): RoadNode | null {
 
 // Fields the progression track adds to /api/profile; optional so an older
 // server (or a guest) still renders.
-export type MenuProfile = InstagibProfile & {
+export type MenuProfile = LinedProfile & {
   caseKeys?: number; // == freeRolls (back-compat alias)
   freeRolls?: number; // unspent free case rolls (v3)
   roadLevel?: number; // highest Career Road level granted
   catchUp?: RoadStep[]; // road steps granted by this fetch (e.g. after a curve change)
 };
 
-export function xpFraction(p: Pick<InstagibProfile, 'xpIntoLevel' | 'xpForNext'> | null): number {
+export function xpFraction(p: Pick<LinedProfile, 'xpIntoLevel' | 'xpForNext'> | null): number {
   if (!p) return 0;
   if (p.xpForNext <= 0) return 1;
   return Math.max(0, Math.min(1, p.xpIntoLevel / p.xpForNext));

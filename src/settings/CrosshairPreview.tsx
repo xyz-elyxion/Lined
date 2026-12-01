@@ -4,7 +4,7 @@ import { sfxProps } from '../deck-core';
 import type { CrosshairConfig } from '../app-types';
 import { CROSSHAIR_SHAPE_PRESETS, DEFAULT_CROSSHAIR } from './codec';
 
-// Same SVG the in-match HUD draws (CrosshairGraphic in InstagibClient.tsx), so
+// Same SVG the in-match HUD draws (CrosshairGraphic in LinedClient.tsx), so
 // the preview is pixel-identical to what you get in a match.
 export const CrosshairGlyph = memo(function CrosshairGlyph({ cfg }: { cfg: CrosshairConfig }) {
   const { style, color, size, thickness, gap, dotSize, outline } = cfg;

@@ -1,6 +1,6 @@
 One railgun. One shot. One kill.
 
-Instagib Arena is a free multiplayer browser FPS inspired by Quake-style arena shooters. Every railgun hit is lethal, so the fight comes down to precision aim, movement, and timing. Strafe-jump, dash, double-jump, wall-jump, and rail-boost your way through the arena. No download required.
+Lined is a free multiplayer browser FPS inspired by Quake-style arena shooters. Every railgun hit is lethal, so the fight comes down to precision aim, movement, and timing. Strafe-jump, dash, double-jump, wall-jump, and rail-boost your way through the arena. No download required.
 
 Play free-for-all, 1v1 duels, and team deathmatch on our authoritative multiplayer server. Climb ranked duels, practice against adjustable bots, sharpen your aim in the training range, or take on the weekly speedrun challenge.
 

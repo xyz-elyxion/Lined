@@ -104,7 +104,7 @@ import type {
   TrainingResultHud,
 } from './game/types';
 import { FragPopup } from './game/kill-overlays';
-import type { CrosshairConfig, InstagibProfile, ProgressionResp, Settings } from './app-types';
+import type { CrosshairConfig, LinedProfile, ProgressionResp, Settings } from './app-types';
 import { setCharacterFxQuality } from './game/character/gibs';
 import { setDyeCalm } from './game/character/body';
 import { setFxQuality } from './game/fx-pool';
@@ -140,11 +140,11 @@ export type MatchConfig =
 
 // Same-origin on the website, or the configured backend for portal builds.
 function defaultServerUrl(): string {
-  if (typeof window === 'undefined') return 'ws://localhost:8787/ws/instagib';
+  if (typeof window === 'undefined') return 'ws://localhost:8787/ws/lined';
   return gameServerUrl();
 }
 
-const SETTINGS_KEY = 'instagib-settings-v2';
+const SETTINGS_KEY = 'lined-settings-v2';
 
 function loadSettings(): Settings {
   if (typeof window === 'undefined') return DEFAULT_SETTINGS;
@@ -315,7 +315,7 @@ const INITIAL_HUD: HudState = {
   spectator: null,
 };
 
-export default function InstagibClient() {
+export default function LinedClient() {
   useEffect(finishWavedashLoading, []);
   const auth = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
@@ -360,7 +360,7 @@ export default function InstagibClient() {
     setSettings(loaded);
     // First visit (no onboarded flag) → show the welcome / name / controls primer.
     const firstRun =
-      typeof window !== 'undefined' && !window.localStorage.getItem('instagib-onboarded');
+      typeof window !== 'undefined' && !window.localStorage.getItem('lined-onboarded');
     if (firstRun) setShowOnboarding(true);
 
     // Wavedash forwards wvdsh_join through SDK launch params; the ordinary
@@ -452,7 +452,7 @@ export default function InstagibClient() {
   }, [config, startMatch]);
 
   const finishOnboarding = useCallback(() => {
-    if (typeof window !== 'undefined') window.localStorage.setItem('instagib-onboarded', '1');
+    if (typeof window !== 'undefined') window.localStorage.setItem('lined-onboarded', '1');
     setShowOnboarding(false);
     // A held invite-join now proceeds (the player saw the primer first).
     if (pendingJoinRef.current) {
@@ -717,7 +717,7 @@ function GameView({
     let active = true;
     apiFetch('/api/profile', { credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('profile'))))
-      .then((d: { profile?: InstagibProfile }) => {
+      .then((d: { profile?: LinedProfile }) => {
         if (!active || !d.profile) return;
         const card = buildCardPayload(d.profile, settings);
         gameRef.current?.setCardPayload?.(card);
@@ -3429,7 +3429,7 @@ function Lobby({
   // screens, remembered per browser. Secondary to the ways to play.
   const [dockOpen, setDockOpen] = useState<boolean>(() => {
     try {
-      const v = window.localStorage.getItem('instagib-social-dock');
+      const v = window.localStorage.getItem('lined-social-dock');
       if (v === '1' || v === '0') return v === '1';
     } catch {
       /* storage blocked */
@@ -3440,7 +3440,7 @@ function Lobby({
     setDockExpanded((e) => !e);
     setDockOpen((o) => {
       try {
-        window.localStorage.setItem('instagib-social-dock', o ? '0' : '1');
+        window.localStorage.setItem('lined-social-dock', o ? '0' : '1');
       } catch {
         /* storage blocked */
       }
@@ -3558,7 +3558,7 @@ function Lobby({
 
               {touchOnly && (
                 <div className='clip-deck-sm mt-6 border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-[12px] text-amber-100'>
-                  Instagib needs a <span className='font-bold'>mouse + keyboard</span>. Open this on a
+                  Lined needs a <span className='font-bold'>mouse + keyboard</span>. Open this on a
                   desktop to play.
                 </div>
               )}

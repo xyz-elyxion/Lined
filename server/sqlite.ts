@@ -13,7 +13,7 @@ fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
 
 export const databasePath = process.env.DATABASE_PATH
   ? path.resolve(process.env.DATABASE_PATH)
-  : path.join(dataDir, 'instagib.sqlite');
+  : path.join(dataDir, 'lined.sqlite');
 
 export const sqlite = new Database(databasePath);
 sqlite.pragma('journal_mode = WAL');

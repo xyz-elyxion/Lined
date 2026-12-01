@@ -1,5 +1,5 @@
 // Look for the 'lounge' arena: a bright, daylit open-plan living room + kitchen
-// at rat scale (the Ratz Instagib homage). Clean colour blocking on white:
+// at rat scale (the Ratz Lined homage). Clean colour blocking on white:
 // warm-white plaster, light oak, teal kitchen, coral sofa, mustard accents.
 import { FACE_NORMAL, defaultSlot, norm, type Inlay, type LightDef, type WorldTheme } from '../theme-kit';
 import type { MapBox } from '../../maps/kit';

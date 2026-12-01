@@ -8,7 +8,7 @@
 // is derived from. The server includes it via tsconfig.server.json.
 //
 // Trust model: ONLINE matches are recorded by the authoritative WS game server
-// (server/instagib-game.ts) from server-known counters — the client reports
+// (server/lined-game.ts) from server-known counters — the client reports
 // nothing. The public POST /api/stats is OFFLINE-only (bots/practice): its
 // inputs are client-reported, so it is server-clamped, scaled down and capped
 // per UTC day (OFFLINE_DAILY_XP_CAP). The XP number itself is never client-sent.

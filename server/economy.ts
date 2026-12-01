@@ -81,7 +81,7 @@ const ENTITLEMENT_SLOTS: ReadonlySet<ItemSlot> = new Set<ItemSlot>(['card', 'tit
 
 export function ensureEconomySchema(): void {
   sqlite.exec(`
-CREATE TABLE IF NOT EXISTS instagib_items (
+CREATE TABLE IF NOT EXISTS lined_items (
   uid        TEXT PRIMARY KEY,
   owner_id   TEXT NOT NULL,
   def        TEXT NOT NULL,
@@ -94,9 +94,9 @@ CREATE TABLE IF NOT EXISTS instagib_items (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_items_owner ON instagib_items(owner_id, state);
-CREATE INDEX IF NOT EXISTS idx_items_def ON instagib_items(def);
-CREATE TABLE IF NOT EXISTS instagib_item_events (
+CREATE INDEX IF NOT EXISTS idx_items_owner ON lined_items(owner_id, state);
+CREATE INDEX IF NOT EXISTS idx_items_def ON lined_items(def);
+CREATE TABLE IF NOT EXISTS lined_item_events (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   uid     TEXT NOT NULL,
   ts      INTEGER NOT NULL,
@@ -105,12 +105,12 @@ CREATE TABLE IF NOT EXISTS instagib_item_events (
   to_id   TEXT NOT NULL DEFAULT '',
   meta    TEXT NOT NULL DEFAULT ''
 );
-CREATE INDEX IF NOT EXISTS idx_item_events_uid ON instagib_item_events(uid, id);
-CREATE TABLE IF NOT EXISTS instagib_mint_counters (
+CREATE INDEX IF NOT EXISTS idx_item_events_uid ON lined_item_events(uid, id);
+CREATE TABLE IF NOT EXISTS lined_mint_counters (
   def  TEXT PRIMARY KEY,
   next INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS instagib_market (
+CREATE TABLE IF NOT EXISTS lined_market (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   uid       TEXT NOT NULL,
   seller_id TEXT NOT NULL,
@@ -120,10 +120,10 @@ CREATE TABLE IF NOT EXISTS instagib_market (
   buyer_id  TEXT NOT NULL DEFAULT '',
   sold_at   INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX IF NOT EXISTS idx_market_state ON instagib_market(state, price);
-CREATE INDEX IF NOT EXISTS idx_market_seller ON instagib_market(seller_id, state);
-CREATE INDEX IF NOT EXISTS idx_market_uid ON instagib_market(uid);
-CREATE TABLE IF NOT EXISTS instagib_trades (
+CREATE INDEX IF NOT EXISTS idx_market_state ON lined_market(state, price);
+CREATE INDEX IF NOT EXISTS idx_market_seller ON lined_market(seller_id, state);
+CREATE INDEX IF NOT EXISTS idx_market_uid ON lined_market(uid);
+CREATE TABLE IF NOT EXISTS lined_trades (
   id           INTEGER PRIMARY KEY AUTOINCREMENT,
   from_id      TEXT NOT NULL,
   to_id        TEXT NOT NULL,
@@ -136,21 +136,21 @@ CREATE TABLE IF NOT EXISTS instagib_trades (
   created_at   INTEGER NOT NULL,
   resolved_at  INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX IF NOT EXISTS idx_trades_from ON instagib_trades(from_id, state);
-CREATE INDEX IF NOT EXISTS idx_trades_to ON instagib_trades(to_id, state);
-CREATE INDEX IF NOT EXISTS idx_trades_state_age ON instagib_trades(state, created_at);
-CREATE INDEX IF NOT EXISTS idx_market_buyer ON instagib_market(buyer_id, state, sold_at);
-CREATE INDEX IF NOT EXISTS idx_market_seller_sold ON instagib_market(seller_id, state, sold_at);
-CREATE TABLE IF NOT EXISTS instagib_meta (
+CREATE INDEX IF NOT EXISTS idx_trades_from ON lined_trades(from_id, state);
+CREATE INDEX IF NOT EXISTS idx_trades_to ON lined_trades(to_id, state);
+CREATE INDEX IF NOT EXISTS idx_trades_state_age ON lined_trades(state, created_at);
+CREATE INDEX IF NOT EXISTS idx_market_buyer ON lined_market(buyer_id, state, sold_at);
+CREATE INDEX IF NOT EXISTS idx_market_seller_sold ON lined_market(seller_id, state, sold_at);
+CREATE TABLE IF NOT EXISTS lined_meta (
   k TEXT PRIMARY KEY,
   v TEXT NOT NULL
 );
 `);
   const cols = new Set(
-    (sqlite.prepare(`PRAGMA table_info(instagib_stats)`).all() as { name: string }[]).map((r) => r.name),
+    (sqlite.prepare(`PRAGMA table_info(lined_stats)`).all() as { name: string }[]).map((r) => r.name),
   );
   const add = (name: string, ddl: string) => {
-    if (!cols.has(name)) sqlite.exec(`ALTER TABLE instagib_stats ADD COLUMN ${ddl}`);
+    if (!cols.has(name)) sqlite.exec(`ALTER TABLE lined_stats ADD COLUMN ${ddl}`);
   };
   add('free_rolls', 'free_rolls INTEGER NOT NULL DEFAULT 0');
   add('econ_v3', 'econ_v3 INTEGER NOT NULL DEFAULT 0');
@@ -160,18 +160,18 @@ CREATE TABLE IF NOT EXISTS instagib_meta (
   add('last_daily_case', `last_daily_case TEXT NOT NULL DEFAULT ''`);
   // Listings carry their item's def + quality (snapshot at list time) so price
   // history / suggested prices are an index range, not a scan of every sale.
-  const mcols = new Set((sqlite.prepare(`PRAGMA table_info(instagib_market)`).all() as { name: string }[]).map((r) => r.name));
+  const mcols = new Set((sqlite.prepare(`PRAGMA table_info(lined_market)`).all() as { name: string }[]).map((r) => r.name));
   if (!mcols.has('def')) {
-    sqlite.exec(`ALTER TABLE instagib_market ADD COLUMN def TEXT NOT NULL DEFAULT ''`);
-    sqlite.exec(`ALTER TABLE instagib_market ADD COLUMN quality TEXT NOT NULL DEFAULT '[]'`);
+    sqlite.exec(`ALTER TABLE lined_market ADD COLUMN def TEXT NOT NULL DEFAULT ''`);
+    sqlite.exec(`ALTER TABLE lined_market ADD COLUMN quality TEXT NOT NULL DEFAULT '[]'`);
     sqlite.exec(
-      `UPDATE instagib_market SET def = COALESCE((SELECT def FROM instagib_items i WHERE i.uid = instagib_market.uid), ''),
-                                  quality = COALESCE((SELECT quality FROM instagib_items i WHERE i.uid = instagib_market.uid), '[]')`,
+      `UPDATE lined_market SET def = COALESCE((SELECT def FROM lined_items i WHERE i.uid = lined_market.uid), ''),
+                                  quality = COALESCE((SELECT quality FROM lined_items i WHERE i.uid = lined_market.uid), '[]')`,
     );
   }
-  if (!mcols.has('seller_net')) sqlite.exec(`ALTER TABLE instagib_market ADD COLUMN seller_net TEXT NOT NULL DEFAULT ''`);
-  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_market_price_hist ON instagib_market(def, quality, state, sold_at)`);
-  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_market_def_hist ON instagib_market(def, state, sold_at)`);
+  if (!mcols.has('seller_net')) sqlite.exec(`ALTER TABLE lined_market ADD COLUMN seller_net TEXT NOT NULL DEFAULT ''`);
+  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_market_price_hist ON lined_market(def, quality, state, sold_at)`);
+  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_market_def_hist ON lined_market(def, state, sold_at)`);
 }
 
 // ── Small helpers ────────────────────────────────────────────────────────────
@@ -190,14 +190,14 @@ export function newUid(): string {
 
 export function ensureStatsRow(playerId: string, now = Date.now()): void {
   q(
-    `INSERT OR IGNORE INTO instagib_stats (player_id, user_name, created_at, updated_at)
-     VALUES (?, COALESCE((SELECT username FROM instagib_users WHERE id = ?), 'Player'), ?, ?)`,
+    `INSERT OR IGNORE INTO lined_stats (player_id, user_name, created_at, updated_at)
+     VALUES (?, COALESCE((SELECT username FROM lined_users WHERE id = ?), 'Player'), ?, ?)`,
   ).run(playerId, playerId, now, now);
 }
 
 export type EconState = { credits: number; freeRolls: number };
 export function econState(playerId: string): EconState {
-  const r = q(`SELECT credits, free_rolls FROM instagib_stats WHERE player_id = ?`).get(playerId) as
+  const r = q(`SELECT credits, free_rolls FROM lined_stats WHERE player_id = ?`).get(playerId) as
     | { credits: number; free_rolls: number }
     | undefined;
   return { credits: r?.credits ?? 0, freeRolls: r?.free_rolls ?? 0 };
@@ -209,7 +209,7 @@ export function addCredits(playerId: string, delta: number): boolean {
   if (!Number.isInteger(delta)) return false;
   ensureStatsRow(playerId);
   return (
-    q(`UPDATE instagib_stats SET credits = credits + ? WHERE player_id = ? AND credits + ? >= 0`).run(delta, playerId, delta)
+    q(`UPDATE lined_stats SET credits = credits + ? WHERE player_id = ? AND credits + ? >= 0`).run(delta, playerId, delta)
       .changes > 0
   );
 }
@@ -217,7 +217,7 @@ export function addRolls(playerId: string, delta: number): boolean {
   if (!Number.isInteger(delta)) return false;
   ensureStatsRow(playerId);
   return (
-    q(`UPDATE instagib_stats SET free_rolls = free_rolls + ? WHERE player_id = ? AND free_rolls + ? >= 0`).run(
+    q(`UPDATE lined_stats SET free_rolls = free_rolls + ? WHERE player_id = ? AND free_rolls + ? >= 0`).run(
       delta,
       playerId,
       delta,
@@ -265,10 +265,10 @@ export function toWire(r: ItemRow): ItemInstanceWire {
 }
 
 export const getItemRow = (uid: string): ItemRow | undefined =>
-  q(`SELECT * FROM instagib_items WHERE uid = ?`).get(uid) as ItemRow | undefined;
+  q(`SELECT * FROM lined_items WHERE uid = ?`).get(uid) as ItemRow | undefined;
 
 export function itemEvent(uid: string, kind: string, fromId = '', toId = '', meta?: unknown, now = Date.now()): void {
-  q(`INSERT INTO instagib_item_events (uid, ts, kind, from_id, to_id, meta) VALUES (?, ?, ?, ?, ?, ?)`).run(
+  q(`INSERT INTO lined_item_events (uid, ts, kind, from_id, to_id, meta) VALUES (?, ?, ?, ?, ?, ?)`).run(
     uid,
     now,
     kind,
@@ -296,14 +296,14 @@ export const mintItem = sqlite.transaction((o: MintOpts): ItemInstanceWire => {
   const def = itemDef(o.def);
   if (!def) throw new Error(`mint: unknown def ${o.def}`);
   const now = o.now ?? Date.now();
-  q(`INSERT OR IGNORE INTO instagib_mint_counters (def, next) VALUES (?, 1)`).run(def.id);
-  const mint = (q(`SELECT next FROM instagib_mint_counters WHERE def = ?`).get(def.id) as { next: number }).next;
-  q(`UPDATE instagib_mint_counters SET next = next + 1 WHERE def = ?`).run(def.id);
+  q(`INSERT OR IGNORE INTO lined_mint_counters (def, next) VALUES (?, 1)`).run(def.id);
+  const mint = (q(`SELECT next FROM lined_mint_counters WHERE def = ?`).get(def.id) as { next: number }).next;
+  q(`UPDATE lined_mint_counters SET next = next + 1 WHERE def = ?`).run(def.id);
   const tradable = o.tradable ?? def.tradable;
   let uid = newUid();
   while (getItemRow(uid)) uid = newUid();
   q(
-    `INSERT INTO instagib_items (uid, owner_id, def, mint, quality, attrs, origin, tradable, state, created_at, updated_at)
+    `INSERT INTO lined_items (uid, owner_id, def, mint, quality, attrs, origin, tradable, state, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'owned', ?, ?)`,
   ).run(uid, o.owner, def.id, mint, JSON.stringify(o.quality ?? []), JSON.stringify(o.attrs ?? {}), o.origin, tradable ? 1 : 0, now, now);
   itemEvent(uid, 'mint', o.actor ?? '', o.owner, { origin: o.origin, ...(o.meta && typeof o.meta === 'object' ? o.meta : {}) }, now);
@@ -313,7 +313,7 @@ export const mintItem = sqlite.transaction((o: MintOpts): ItemInstanceWire => {
 // Mint a bound instance of `def` unless the account already holds a live one
 // (road / staff grants are once-per-def). Returns the new instance or null.
 export function grantBoundOnce(owner: string, defId: string, origin: ItemOrigin, quality: Quality[] = [], meta?: unknown): ItemInstanceWire | null {
-  const have = q(`SELECT 1 FROM instagib_items WHERE owner_id = ? AND def = ? AND state IN ('owned','listed') AND tradable = 0 LIMIT 1`).get(
+  const have = q(`SELECT 1 FROM lined_items WHERE owner_id = ? AND def = ? AND state IN ('owned','listed') AND tradable = 0 LIMIT 1`).get(
     owner,
     defId,
   );
@@ -350,7 +350,7 @@ export function revokeStaffItems(playerId: string): number {
   return sqlite.transaction((): number => {
     const ph = STAFF_INSTANCE_DEFS.map(() => '?').join(',');
     const rows = q(
-      `SELECT * FROM instagib_items WHERE owner_id = ? AND origin = 'admin' AND tradable = 0 AND state IN ('owned','listed') AND def IN (${ph})`,
+      `SELECT * FROM lined_items WHERE owner_id = ? AND origin = 'admin' AND tradable = 0 AND state IN ('owned','listed') AND def IN (${ph})`,
     ).all(playerId, ...STAFF_INSTANCE_DEFS) as ItemRow[];
     for (const r of rows) revokeRow(r, '', 'staff demoted');
     return rows.length;
@@ -370,7 +370,7 @@ type StatsForEnt = {
 };
 
 function founderCutoff(): number {
-  const r = q(`SELECT v FROM instagib_meta WHERE k = 'econ_v3_at'`).get() as { v: string } | undefined;
+  const r = q(`SELECT v FROM lined_meta WHERE k = 'econ_v3_at'`).get() as { v: string } | undefined;
   return r ? Number(r.v) : Number.MAX_SAFE_INTEGER;
 }
 
@@ -393,7 +393,7 @@ export function entitlementsFor(playerId: string): Set<string> {
   if (!playerId) return out;
   const s = q(
     `SELECT total_xp, total_kills, headshots, total_wins, best_kill_streak, total_games, best_accuracy, legacy_unlocked
-       FROM instagib_stats WHERE player_id = ?`,
+       FROM lined_stats WHERE player_id = ?`,
   ).get(playerId) as StatsForEnt | undefined;
   const level = levelForXp(s?.total_xp ?? 0);
   const admin = isAdminAccount(playerId);
@@ -430,7 +430,7 @@ export function entitlementsFor(playerId: string): Set<string> {
         break;
     }
   }
-  const u = q(`SELECT created_at FROM instagib_users WHERE id = ?`).get(playerId) as { created_at: number } | undefined;
+  const u = q(`SELECT created_at FROM lined_users WHERE id = ?`).get(playerId) as { created_at: number } | undefined;
   if (u && u.created_at <= founderCutoff()) out.add('title.founder');
   return out;
 }
@@ -440,7 +440,7 @@ export function entitlementsFor(playerId: string): Set<string> {
 export function ownedDefIds(playerId: string): Set<string> {
   const s = entitlementsFor(playerId);
   if (playerId) {
-    for (const r of q(`SELECT DISTINCT def FROM instagib_items WHERE owner_id = ? AND state IN ('owned','listed')`).all(playerId) as {
+    for (const r of q(`SELECT DISTINCT def FROM lined_items WHERE owner_id = ? AND state IN ('owned','listed')`).all(playerId) as {
       def: string;
     }[])
       s.add(r.def);
@@ -484,7 +484,7 @@ function resolveToken(playerId: string, token: string, ents: () => Set<string>):
 }
 
 export function equippedOf(playerId: string): EquippedMap {
-  const r = q(`SELECT equipped_items FROM instagib_stats WHERE player_id = ?`).get(playerId) as { equipped_items: string } | undefined;
+  const r = q(`SELECT equipped_items FROM lined_stats WHERE player_id = ?`).get(playerId) as { equipped_items: string } | undefined;
   const raw = json<Record<string, unknown>>(r?.equipped_items, {});
   const out: EquippedMap = {};
   for (const [k, v] of Object.entries(raw)) if (isSlot(k) && typeof v === 'string') out[k] = v;
@@ -501,7 +501,7 @@ export function resolveEquipped(playerId: string): ResolvedLoadout {
   const equipped: EquippedMap = {};
   for (const [slot, r] of Object.entries(res.bySlot)) equipped[slot as ItemSlot] = r.uid ?? `def:${r.look.d}`;
   if (JSON.stringify(equipped) !== JSON.stringify(stored)) {
-    q(`UPDATE instagib_stats SET equipped_items = ? WHERE player_id = ?`).run(JSON.stringify(equipped), playerId);
+    q(`UPDATE lined_stats SET equipped_items = ? WHERE player_id = ?`).run(JSON.stringify(equipped), playerId);
   }
   return { equipped, looks: res.looks, strangeUids: res.strangeUids };
 }
@@ -554,7 +554,7 @@ export function equipSlot(playerId: string, slot: unknown, token: string | null)
       if (r.slot !== slot) return { ok: false, error: 'slot_mismatch' };
       cur[slot] = r.uid ?? `def:${r.look.d}`;
     }
-    q(`UPDATE instagib_stats SET equipped_items = ? WHERE player_id = ?`).run(JSON.stringify(cur), playerId);
+    q(`UPDATE lined_stats SET equipped_items = ? WHERE player_id = ?`).run(JSON.stringify(cur), playerId);
     const res = resolveEquipped(playerId);
     return { ok: true, equipped: res.equipped, looks: res.looks };
   })();
@@ -570,14 +570,14 @@ export function unequipUids(ownerId: string, uids: readonly string[]): void {
       changed = true;
     }
   }
-  if (changed) q(`UPDATE instagib_stats SET equipped_items = ? WHERE player_id = ?`).run(JSON.stringify(cur), ownerId);
+  if (changed) q(`UPDATE lined_stats SET equipped_items = ? WHERE player_id = ?`).run(JSON.stringify(cur), ownerId);
 }
 
 // ── Inventory reads ──────────────────────────────────────────────────────────
 export function inventoryOf(playerId: string, states: readonly string[] = ['owned', 'listed']): ItemInstanceWire[] {
   const ph = states.map(() => '?').join(',');
   return (
-    q(`SELECT * FROM instagib_items WHERE owner_id = ? AND state IN (${ph}) ORDER BY created_at DESC, uid`).all(playerId, ...states) as ItemRow[]
+    q(`SELECT * FROM lined_items WHERE owner_id = ? AND state IN (${ph}) ORDER BY created_at DESC, uid`).all(playerId, ...states) as ItemRow[]
   ).map(toWire);
 }
 
@@ -600,11 +600,11 @@ export function getInventory(playerId: string): InventoryReply {
 
 // ── Revoke / salvage ─────────────────────────────────────────────────────────
 function closeListings(uid: string, state: 'cancelled' | 'revoked' = 'cancelled'): void {
-  q(`UPDATE instagib_market SET state = ? WHERE uid = ? AND state = 'active'`).run(state, uid);
+  q(`UPDATE lined_market SET state = ? WHERE uid = ? AND state = 'active'`).run(state, uid);
 }
 
 function revokeRow(r: ItemRow, actor: string, reason: string): void {
-  q(`UPDATE instagib_items SET state = 'revoked', updated_at = ? WHERE uid = ?`).run(Date.now(), r.uid);
+  q(`UPDATE lined_items SET state = 'revoked', updated_at = ? WHERE uid = ?`).run(Date.now(), r.uid);
   closeListings(r.uid, 'revoked');
   unequipUids(r.owner_id, [r.uid]);
   itemEvent(r.uid, 'revoke', r.owner_id, '', { reason, actor });
@@ -641,7 +641,7 @@ export function salvageItems(playerId: string, uids: readonly string[]): Salvage
     for (const r of rows) {
       const value = TIER_META[tierOf(r)].salvage;
       gained += value;
-      q(`UPDATE instagib_items SET state = 'salvaged', updated_at = ? WHERE uid = ?`).run(now, r.uid);
+      q(`UPDATE lined_items SET state = 'salvaged', updated_at = ? WHERE uid = ?`).run(now, r.uid);
       itemEvent(r.uid, 'salvage', playerId, '', { credits: value }, now);
     }
     unequipUids(playerId, list);
@@ -656,7 +656,7 @@ export function salvageItems(playerId: string, uids: readonly string[]): Salvage
 export function addStrangeKills(playerId: string, uids: readonly string[], n: number): void {
   if (!playerId || n <= 0 || uids.length === 0) return;
   const stmt = q(
-    `UPDATE instagib_items
+    `UPDATE lined_items
         SET attrs = json_set(attrs, '$.kills', COALESCE(json_extract(attrs, '$.kills'), 0) + CAST(? AS INTEGER)), updated_at = ?
       WHERE uid = ? AND owner_id = ? AND state = 'owned' AND quality LIKE '%strange%'`,
   );
@@ -768,7 +768,7 @@ export type CaseOpenResult =
   | { ok: false; error: 'guest' | 'unknown_case' | 'insufficient' | 'no_rolls' | 'roll_not_allowed' | 'empty_pool' | 'daily_used'; nextDailyAt?: number };
 
 const lastDailyCase = (playerId: string): string =>
-  (q(`SELECT last_daily_case FROM instagib_stats WHERE player_id = ?`).get(playerId) as { last_daily_case: string } | undefined)?.last_daily_case ?? '';
+  (q(`SELECT last_daily_case FROM lined_stats WHERE player_id = ?`).get(playerId) as { last_daily_case: string } | undefined)?.last_daily_case ?? '';
 
 // 0 = the daily free case is available now; otherwise when it next is (UTC midnight).
 export function nextDailyCaseAt(playerId: string, now = Date.now()): number {
@@ -792,7 +792,7 @@ export function openCase(playerId: string, caseId: string, pay: CasePay, now = D
     const roll = rollCase(c);
     if (!roll) return { ok: false, error: 'empty_pool' };
     if (pay === 'roll') addRolls(playerId, -1);
-    else if (pay === 'daily') q(`UPDATE instagib_stats SET last_daily_case = ? WHERE player_id = ?`).run(utcDayKey(now), playerId);
+    else if (pay === 'daily') q(`UPDATE lined_stats SET last_daily_case = ? WHERE player_id = ?`).run(utcDayKey(now), playerId);
     else addCredits(playerId, -c.cost);
     const free = pay !== 'credits';
     const item = mintItem({
@@ -985,7 +985,7 @@ export function adminMint(actor: string, i: AdminMintInput): AdminMintResult {
   if (!prep.ok) return prep;
   const spec = prep.item;
   const owner = i.player;
-  if (!q(`SELECT 1 FROM instagib_users WHERE id = ?`).get(owner)) return { ok: false, error: 'no_player' };
+  if (!q(`SELECT 1 FROM lined_users WHERE id = ?`).get(owner)) return { ok: false, error: 'no_player' };
   const n = Math.max(1, Math.min(25, Math.floor(Number(i.count) || 1)));
   return sqlite.transaction((): AdminMintResult => {
     ensureOnboarded(owner);
@@ -1008,7 +1008,7 @@ export function adminRevoke(actor: string, uid: string, reason: string): { ok: t
 }
 
 export function adminGrant(actor: string, player: string, credits: number, rolls: number): { ok: true; credits: number; freeRolls: number } | { ok: false; error: string } {
-  if (!q(`SELECT 1 FROM instagib_users WHERE id = ?`).get(player)) return { ok: false, error: 'no_player' };
+  if (!q(`SELECT 1 FROM lined_users WHERE id = ?`).get(player)) return { ok: false, error: 'no_player' };
   const c = Math.max(-1_000_000, Math.min(1_000_000, Math.floor(credits) || 0));
   const r = Math.max(-1000, Math.min(1000, Math.floor(rolls) || 0));
   return sqlite.transaction((): { ok: true; credits: number; freeRolls: number } | { ok: false; error: string } => {
@@ -1027,9 +1027,9 @@ export type ItemEventWire = { id: number; uid: string; ts: number; kind: string;
 export function itemHistory(uid: string): { item: ItemInstanceWire; owner: string; events: ItemEventWire[] } | null {
   const r = getItemRow(uid);
   if (!r) return null;
-  const name = (id: string): string => (id ? ((q(`SELECT username FROM instagib_users WHERE id = ?`).get(id) as { username: string } | undefined)?.username ?? id) : '');
+  const name = (id: string): string => (id ? ((q(`SELECT username FROM lined_users WHERE id = ?`).get(id) as { username: string } | undefined)?.username ?? id) : '');
   const events = (
-    q(`SELECT * FROM instagib_item_events WHERE uid = ? ORDER BY id`).all(uid) as {
+    q(`SELECT * FROM lined_item_events WHERE uid = ? ORDER BY id`).all(uid) as {
       id: number; uid: string; ts: number; kind: string; from_id: string; to_id: string; meta: string;
     }[]
   ).map((e) => ({ id: e.id, uid: e.uid, ts: e.ts, kind: e.kind, from: name(e.from_id), to: name(e.to_id), meta: json<unknown>(e.meta, e.meta) }));
@@ -1047,7 +1047,7 @@ export function adminInventory(playerId: string, all: boolean): { items: ItemIns
 
 // Public view of a player's tradable items (for building trade offers).
 export function publicInventory(playerId: string): ItemInstanceWire[] {
-  return (q(`SELECT * FROM instagib_items WHERE owner_id = ? AND state = 'owned' AND tradable = 1 ORDER BY created_at DESC, uid LIMIT 500`).all(playerId) as ItemRow[]).map(toWire);
+  return (q(`SELECT * FROM lined_items WHERE owner_id = ? AND state = 'owned' AND tradable = 1 ORDER BY created_at DESC, uid LIMIT 500`).all(playerId) as ItemRow[]).map(toWire);
 }
 
 // ── Road rewards (used by db.ts grantRoad + the migration) ───────────────────
@@ -1076,13 +1076,13 @@ export type OnboardResult = { done: boolean; credits: number; rolls: number; min
 // back to the old code is lossless.
 export const onboardAccount = sqlite.transaction((playerId: string): OnboardResult => {
   ensureStatsRow(playerId);
-  const r = q(`SELECT total_xp, road_level, unlocked, equipped, case_keys, econ_v3 FROM instagib_stats WHERE player_id = ?`).get(playerId) as OnboardRow;
+  const r = q(`SELECT total_xp, road_level, unlocked, equipped, case_keys, econ_v3 FROM lined_stats WHERE player_id = ?`).get(playerId) as OnboardRow;
   if (r.econ_v3) return { done: false, credits: 0, rolls: 0, minted: 0 };
   const level = levelForXp(r.total_xp);
   const credits = ONBOARDING.credits(level);
   const rolls = ONBOARDING.rolls(level);
   q(
-    `UPDATE instagib_stats
+    `UPDATE lined_stats
         SET legacy_unlocked = ?, equipped_items = '{}',
             credits = credits + ?, free_rolls = free_rolls + ?, econ_v3 = 1
       WHERE player_id = ?`,
@@ -1098,9 +1098,9 @@ export const onboardAccount = sqlite.transaction((playerId: string): OnboardResu
 // no-op after the first call for an account.
 export function ensureOnboarded(playerId: string): void {
   if (!playerId) return;
-  const r = q(`SELECT econ_v3 FROM instagib_stats WHERE player_id = ?`).get(playerId) as { econ_v3: number } | undefined;
+  const r = q(`SELECT econ_v3 FROM lined_stats WHERE player_id = ?`).get(playerId) as { econ_v3: number } | undefined;
   if (r?.econ_v3) return;
-  if (!q(`SELECT 1 FROM instagib_users WHERE id = ?`).get(playerId)) return; // guests / unknown ids: nothing to onboard
+  if (!q(`SELECT 1 FROM lined_users WHERE id = ?`).get(playerId)) return; // guests / unknown ids: nothing to onboard
   onboardAccount(playerId);
 }
 
@@ -1108,9 +1108,9 @@ export function ensureOnboarded(playerId: string): void {
 // `econ_v3_at` marker yet and accounts exist). VACUUM INTO is synchronous and
 // consistent; it runs once at boot, before the server accepts connections.
 function backupBeforeFirstMigration(now: number): void {
-  if (q(`SELECT 1 FROM instagib_meta WHERE k = 'econ_v3_at'`).get()) return;
-  if (!q(`SELECT 1 FROM instagib_users LIMIT 1`).get()) return;
-  const file = path.join(path.dirname(databasePath), `instagib-pre-econ-v3-${now}.sqlite`);
+  if (q(`SELECT 1 FROM lined_meta WHERE k = 'econ_v3_at'`).get()) return;
+  if (!q(`SELECT 1 FROM lined_users LIMIT 1`).get()) return;
+  const file = path.join(path.dirname(databasePath), `lined-pre-econ-v3-${now}.sqlite`);
   try {
     sqlite.prepare(`VACUUM INTO ?`).run(file);
     console.log(`[economy] pre-v3 backup written to ${file}`);
@@ -1125,11 +1125,11 @@ export function initEconomy(h: Hooks): void {
   ensureRewardsSchema();
   const now = Date.now();
   backupBeforeFirstMigration(now);
-  q(`INSERT OR IGNORE INTO instagib_meta (k, v) VALUES ('econ_v3_at', ?)`).run(String(now));
+  q(`INSERT OR IGNORE INTO lined_meta (k, v) VALUES ('econ_v3_at', ?)`).run(String(now));
   // Wear bands were retired: drop the leftover attribute (idempotent).
-  q(`UPDATE instagib_items SET attrs = json_remove(attrs, '$.wear') WHERE json_extract(attrs, '$.wear') IS NOT NULL`).run();
+  q(`UPDATE lined_items SET attrs = json_remove(attrs, '$.wear') WHERE json_extract(attrs, '$.wear') IS NOT NULL`).run();
   const ids = q(
-    `SELECT u.id FROM instagib_users u LEFT JOIN instagib_stats s ON s.player_id = u.id WHERE s.player_id IS NULL OR s.econ_v3 = 0`,
+    `SELECT u.id FROM lined_users u LEFT JOIN lined_stats s ON s.player_id = u.id WHERE s.player_id IS NULL OR s.econ_v3 = 0`,
   ).all() as { id: string }[];
   let n = 0;
   for (const { id } of ids) {
@@ -1140,7 +1140,7 @@ export function initEconomy(h: Hooks): void {
     }
   }
   // Staff accounts promoted since (env sync happens after this): make sure they hold their set.
-  for (const { id } of q(`SELECT id FROM instagib_users WHERE is_admin = 1`).all() as { id: string }[]) {
+  for (const { id } of q(`SELECT id FROM lined_users WHERE is_admin = 1`).all() as { id: string }[]) {
     try {
       ensureStaffItems(id);
     } catch (err) {

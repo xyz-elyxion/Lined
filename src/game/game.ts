@@ -250,7 +250,7 @@ const MEDAL_VOICE: Partial<Record<Medal, SoundClipName>> = {
 // "headline" — the most significant — to drive the banner + the announcer voice;
 // the rest still show as stacked toasts. Higher number = more headline-worthy.
 // Deploy/encouragement announcer line on respawn: min seconds between lines + the
-// chance one fires when off cooldown (kept sparse — you respawn a lot in instagib).
+// chance one fires when off cooldown (kept sparse — you respawn a lot in lined).
 const SPAWN_LINE_COOLDOWN_SEC = 18;
 const SPAWN_LINE_CHANCE = 0.55;
 
@@ -2013,10 +2013,10 @@ export class Game {
   private applyMultiplayerState() {
     if (this.wantMultiplayer && !this.net) {
       if (!this.multiplayerUrl) {
-        console.warn('[instagib] multiplayer enabled but no serverUrl set');
+        console.warn('[lined] multiplayer enabled but no serverUrl set');
         return;
       }
-      console.info(`[instagib] connecting to ${this.multiplayerUrl} room=${this.multiplayerRoomId}`);
+      console.info(`[lined] connecting to ${this.multiplayerUrl} room=${this.multiplayerRoomId}`);
       this.net = new NetClient({
         url: this.multiplayerUrl,
         name: this.playerName,
@@ -3315,7 +3315,7 @@ export class Game {
     // player can't later claim it for what is really the second kill.
     this.claimFirstBlood();
 
-    // Landed on someone (instagib = every hit is a kill) → count for accuracy.
+    // Landed on someone (lined = every hit is a kill) → count for accuracy.
     this.botShotsHit.set(intent.botId, (this.botShotsHit.get(intent.botId) ?? 0) + 1);
     this.effects.spawnHitFlash(this.scene, end, 0xffd1d8);
     this.recorder.logKill({
@@ -4077,7 +4077,7 @@ export class Game {
   // Play the local player's spawn-in effect at their feet. Suppressed under
   // reduced-effects (it's a particle burst). Called when you (re)materialize.
   // Occasional deploy/encouragement announcer line on respawn — cooldown + chance
-  // gated so it's flair, not spam (you respawn often in instagib). Only packs that
+  // gated so it's flair, not spam (you respawn often in lined). Only packs that
   // define spawn lines voice it; the legacy pack stays silent.
   private maybeAnnounceSpawn() {
     if (this.matchOver) return;

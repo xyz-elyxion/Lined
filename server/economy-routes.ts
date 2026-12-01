@@ -233,7 +233,7 @@ for (const [action, fn] of [
 // plus whether they pass the trade gates.
 economyRouter.get('/players/:name/inventory', (req, res) => {
   if (!allowRead(req, res)) return;
-  const row = q(`SELECT id, username FROM instagib_users WHERE username_lower = ?`).get(str(req.params.name).toLowerCase()) as
+  const row = q(`SELECT id, username FROM lined_users WHERE username_lower = ?`).get(str(req.params.name).toLowerCase()) as
     | { id: string; username: string }
     | undefined;
   if (!row) {

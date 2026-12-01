@@ -582,7 +582,7 @@ export function CrosshairShare({
 }
 
 /* ── Legacy pickers ─────────────────────────────────────────────────────────
-   Still used by the lobby's Create-Match / filter dialogs (InstagibClient.tsx);
+   Still used by the lobby's Create-Match / filter dialogs (LinedClient.tsx);
    the settings screen itself uses the *Row variants above. */
 
 export function SelectField({

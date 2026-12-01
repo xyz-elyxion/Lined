@@ -1,5 +1,5 @@
 // Shared app-level types (settings, profile, progression) — split out of
-// InstagibClient.tsx so the Locker, results and menu modules can import them
+// LinedClient.tsx so the Locker, results and menu modules can import them
 // without a runtime import cycle.
 import type { AnnouncerPackId } from './game/audio';
 import type { BotDifficulty, KeybindAction } from './game/constants';
@@ -89,7 +89,7 @@ export type Settings = {
   hideChat: boolean; // hide the in-game chat log + disable opening the composer
 };
 
-export type InstagibStats = {
+export type LinedStats = {
   totalKills: number;
   totalDeaths: number;
   totalGames: number;
@@ -121,7 +121,7 @@ export type ProgressionResp = Partial<RewardExtras> & {
   };
 };
 
-export type InstagibProfile = {
+export type LinedProfile = {
   level: number;
   totalXp: number;
   xpIntoLevel: number;
@@ -129,7 +129,7 @@ export type InstagibProfile = {
   credits: number;
   unlocked: string[];
   equipped: Record<string, string>;
-  stats: InstagibStats;
+  stats: LinedStats;
   ranked: { rating: number; rank: number; provisional: boolean } | null;
   caseKeys?: number; // free hat-case openings from the Career Road
   roadLevel?: number; // highest Career Road level granted

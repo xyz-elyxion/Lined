@@ -5,7 +5,7 @@
 // unlocked player-card collection, and the details / actions dock.
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { Account } from '../auth';
-import type { InstagibProfile, Settings } from '../app-types';
+import type { LinedProfile, Settings } from '../app-types';
 import { SegButton, Skeleton } from '../deck';
 import { sfxProps, toast, uiHover, uiSfx } from '../deck-core';
 import { cosmeticById, nameColorById, sourceLabel, titleById } from '../game/cosmetics';
@@ -117,7 +117,7 @@ export function InventoryTab({
   onChange: (s: Settings) => void;
   econ: Econ;
   account?: Account;
-  profile: InstagibProfile | null;
+  profile: LinedProfile | null;
   narrow: boolean;
   reduced: boolean;
   onSell: (uid: string) => void;

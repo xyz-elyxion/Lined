@@ -37,7 +37,7 @@ import {
 
 export function ensureRewardsSchema(): void {
   sqlite.exec(`
-CREATE TABLE IF NOT EXISTS instagib_codes (
+CREATE TABLE IF NOT EXISTS lined_codes (
   code       TEXT PRIMARY KEY,
   reward     TEXT NOT NULL,
   note       TEXT NOT NULL DEFAULT '',
@@ -49,13 +49,13 @@ CREATE TABLE IF NOT EXISTS instagib_codes (
   created_by TEXT NOT NULL,
   created_at INTEGER NOT NULL
 );
-CREATE TABLE IF NOT EXISTS instagib_code_redemptions (
+CREATE TABLE IF NOT EXISTS lined_code_redemptions (
   code      TEXT NOT NULL,
   player_id TEXT NOT NULL,
   at        INTEGER NOT NULL,
   PRIMARY KEY (code, player_id)
 );
-CREATE TABLE IF NOT EXISTS instagib_inbox (
+CREATE TABLE IF NOT EXISTS lined_inbox (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   player_id  TEXT NOT NULL,
   kind       TEXT NOT NULL,
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS instagib_inbox (
   claimed_at INTEGER NOT NULL DEFAULT 0,
   expires_at INTEGER NOT NULL DEFAULT 0
 );
-CREATE INDEX IF NOT EXISTS idx_inbox_player ON instagib_inbox(player_id, id);
+CREATE INDEX IF NOT EXISTS idx_inbox_player ON lined_inbox(player_id, id);
 `);
 }
 
@@ -167,14 +167,14 @@ function insertMessage(
   now = Date.now(),
 ): number {
   const info = q(
-    `INSERT INTO instagib_inbox (player_id, kind, title, body, sender, reward, granted, created_at, claimed_at, expires_at)
+    `INSERT INTO lined_inbox (player_id, kind, title, body, sender, reward, granted, created_at, claimed_at, expires_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     playerId,
     m.kind,
     m.title.slice(0, 80),
     (m.body ?? '').slice(0, 1000),
-    (m.sender ?? 'Instagib Staff').slice(0, 40),
+    (m.sender ?? 'Lined Staff').slice(0, 40),
     JSON.stringify(m.reward ?? {}),
     JSON.stringify(m.granted ?? []),
     now,
@@ -186,7 +186,7 @@ function insertMessage(
 
 export function inboxOf(playerId: string): { messages: InboxMessageWire[]; unread: number; unclaimed: number } {
   if (!playerId) return { messages: [], unread: 0, unclaimed: 0 };
-  const rows = q(`SELECT * FROM instagib_inbox WHERE player_id = ? ORDER BY id DESC LIMIT 60`).all(playerId) as InboxRow[];
+  const rows = q(`SELECT * FROM lined_inbox WHERE player_id = ? ORDER BY id DESC LIMIT 60`).all(playerId) as InboxRow[];
   return { messages: rows.map(wireMessage), ...inboxCounts(playerId) };
 }
 
@@ -195,7 +195,7 @@ export function inboxCounts(playerId: string, now = Date.now()): { unread: numbe
   const r = q(
     `SELECT SUM(read_at = 0) AS unread,
             SUM(claimed_at = 0 AND reward != '{}' AND (expires_at = 0 OR expires_at > ?)) AS unclaimed
-       FROM instagib_inbox WHERE player_id = ?`,
+       FROM lined_inbox WHERE player_id = ?`,
   ).get(now, playerId) as { unread: number | null; unclaimed: number | null };
   return { unread: r.unread ?? 0, unclaimed: r.unclaimed ?? 0 };
 }
@@ -203,12 +203,12 @@ export function inboxCounts(playerId: string, now = Date.now()): { unread: numbe
 export function markRead(playerId: string, id: unknown): { ok: boolean; error?: string } {
   if (!playerId) return { ok: false, error: 'guest' };
   if (id === 'all') {
-    q(`UPDATE instagib_inbox SET read_at = ? WHERE player_id = ? AND read_at = 0`).run(Date.now(), playerId);
+    q(`UPDATE lined_inbox SET read_at = ? WHERE player_id = ? AND read_at = 0`).run(Date.now(), playerId);
     return { ok: true };
   }
   if (!Number.isInteger(id)) return { ok: false, error: 'bad_request' };
-  const r = q(`UPDATE instagib_inbox SET read_at = ? WHERE id = ? AND player_id = ? AND read_at = 0`).run(Date.now(), id, playerId);
-  return r.changes > 0 || q(`SELECT 1 FROM instagib_inbox WHERE id = ? AND player_id = ?`).get(id, playerId) ? { ok: true } : { ok: false, error: 'not_found' };
+  const r = q(`UPDATE lined_inbox SET read_at = ? WHERE id = ? AND player_id = ? AND read_at = 0`).run(Date.now(), id, playerId);
+  return r.changes > 0 || q(`SELECT 1 FROM lined_inbox WHERE id = ? AND player_id = ?`).get(id, playerId) ? { ok: true } : { ok: false, error: 'not_found' };
 }
 
 export type ClaimResult =
@@ -219,7 +219,7 @@ export function claimMessage(playerId: string, id: unknown, now = Date.now()): C
   if (!playerId) return { ok: false, error: 'guest' };
   if (!Number.isInteger(id)) return { ok: false, error: 'bad_request' };
   return sqlite.transaction((): ClaimResult => {
-    const r = q(`SELECT * FROM instagib_inbox WHERE id = ? AND player_id = ?`).get(id, playerId) as InboxRow | undefined;
+    const r = q(`SELECT * FROM lined_inbox WHERE id = ? AND player_id = ?`).get(id, playerId) as InboxRow | undefined;
     if (!r) return { ok: false, error: 'not_found' };
     if (r.claimed_at) return { ok: false, error: 'claimed' };
     if (r.expires_at && r.expires_at <= now) return { ok: false, error: 'expired' };
@@ -227,7 +227,7 @@ export function claimMessage(playerId: string, id: unknown, now = Date.now()): C
     if (!hasAttachments(reward)) return { ok: false, error: 'nothing' };
     ensureOnboarded(playerId);
     const granted = grantBundle(playerId, reward, 'gift', '', { inbox: r.id });
-    q(`UPDATE instagib_inbox SET claimed_at = ?, read_at = CASE WHEN read_at = 0 THEN ? ELSE read_at END, granted = ? WHERE id = ?`).run(
+    q(`UPDATE lined_inbox SET claimed_at = ?, read_at = CASE WHEN read_at = 0 THEN ? ELSE read_at END, granted = ? WHERE id = ?`).run(
       now,
       now,
       JSON.stringify(granted.items.map((i) => i.uid)),
@@ -235,7 +235,7 @@ export function claimMessage(playerId: string, id: unknown, now = Date.now()): C
     );
     audit({ event: 'inbox.claim', actorId: playerId, targetId: playerId, detail: { message: r.id, credits: granted.credits, rolls: granted.rolls, uids: granted.items.map((i) => i.uid) } });
     const st = econState(playerId);
-    const msg = wireMessage(q(`SELECT * FROM instagib_inbox WHERE id = ?`).get(r.id) as InboxRow);
+    const msg = wireMessage(q(`SELECT * FROM lined_inbox WHERE id = ?`).get(r.id) as InboxRow);
     return { ok: true, message: msg, granted, credits: st.credits, freeRolls: st.freeRolls };
   })();
 }
@@ -258,7 +258,7 @@ const CODE_RE = /^[A-Z0-9][A-Z0-9-]{2,31}$/;
 export const normCode = (v: unknown): string => (typeof v === 'string' ? v.trim().toUpperCase().replace(/\s+/g, '') : '');
 
 const nameOf = (id: string): string =>
-  (q(`SELECT username FROM instagib_users WHERE id = ?`).get(id) as { username: string } | undefined)?.username ?? id;
+  (q(`SELECT username FROM lined_users WHERE id = ?`).get(id) as { username: string } | undefined)?.username ?? id;
 
 function wireCode(r: CodeRow): RedeemCodeWire {
   return {
@@ -297,34 +297,34 @@ export function redeemCode(playerId: string, rawCode: unknown, rateKey: string, 
   const code = normCode(rawCode);
   if (!CODE_RE.test(code)) return fail({ ok: false, error: 'bad_code' });
   return sqlite.transaction((): RedeemResult => {
-    const c = q(`SELECT * FROM instagib_codes WHERE code = ?`).get(code) as CodeRow | undefined;
+    const c = q(`SELECT * FROM lined_codes WHERE code = ?`).get(code) as CodeRow | undefined;
     if (!c) return fail({ ok: false, error: 'not_found' });
     if (!c.active) return { ok: false, error: 'inactive' };
     if (c.expires_at && c.expires_at <= now) return { ok: false, error: 'expired' };
-    if (q(`SELECT 1 FROM instagib_code_redemptions WHERE code = ? AND player_id = ?`).get(code, playerId)) return { ok: false, error: 'already_redeemed' };
+    if (q(`SELECT 1 FROM lined_code_redemptions WHERE code = ? AND player_id = ?`).get(code, playerId)) return { ok: false, error: 'already_redeemed' };
     if (c.max_uses > 0 && c.uses >= c.max_uses) return { ok: false, error: 'used_up' };
     if (c.min_level > 0) {
-      const xp = (q(`SELECT total_xp FROM instagib_stats WHERE player_id = ?`).get(playerId) as { total_xp: number } | undefined)?.total_xp ?? 0;
+      const xp = (q(`SELECT total_xp FROM lined_stats WHERE player_id = ?`).get(playerId) as { total_xp: number } | undefined)?.total_xp ?? 0;
       if (levelForXp(xp) < c.min_level) return { ok: false, error: 'level', need: c.min_level };
     }
     ensureOnboarded(playerId);
     const reward = json<RewardBundle>(c.reward, {});
     const granted = grantBundle(playerId, reward, 'code', c.created_by, { code });
-    q(`INSERT INTO instagib_code_redemptions (code, player_id, at) VALUES (?, ?, ?)`).run(code, playerId, now);
-    q(`UPDATE instagib_codes SET uses = uses + 1 WHERE code = ?`).run(code);
+    q(`INSERT INTO lined_code_redemptions (code, player_id, at) VALUES (?, ?, ?)`).run(code, playerId, now);
+    q(`UPDATE lined_codes SET uses = uses + 1 WHERE code = ?`).run(code);
     const messageId = insertMessage(
       playerId,
       {
         kind: 'code',
         title: `Code redeemed: ${code}`,
-        body: c.note ? c.note : 'Thanks for playing Instagib Arena.',
+        body: c.note ? c.note : 'Thanks for playing Lined.',
         reward,
         granted: granted.items.map((i) => i.uid),
         claimedAt: now,
       },
       now,
     );
-    q(`UPDATE instagib_inbox SET read_at = ? WHERE id = ?`).run(now, messageId);
+    q(`UPDATE lined_inbox SET read_at = ? WHERE id = ?`).run(now, messageId);
     audit({ event: 'code.redeem', actorId: playerId, targetId: code, detail: { credits: granted.credits, rolls: granted.rolls, uids: granted.items.map((i) => i.uid) } });
     const st = econState(playerId);
     return { ok: true, code, granted, credits: st.credits, freeRolls: st.freeRolls, messageId };
@@ -355,32 +355,32 @@ export function adminCreateCode(actor: string, i: CreateCodeInput, now = Date.no
   return sqlite.transaction((): { ok: true; code: RedeemCodeWire } | { ok: false; error: string } => {
     if (!code) {
       do code = randomCode();
-      while (q(`SELECT 1 FROM instagib_codes WHERE code = ?`).get(code));
-    } else if (q(`SELECT 1 FROM instagib_codes WHERE code = ?`).get(code)) return { ok: false, error: 'code_taken' };
+      while (q(`SELECT 1 FROM lined_codes WHERE code = ?`).get(code));
+    } else if (q(`SELECT 1 FROM lined_codes WHERE code = ?`).get(code)) return { ok: false, error: 'code_taken' };
     q(
-      `INSERT INTO instagib_codes (code, reward, note, max_uses, expires_at, min_level, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO lined_codes (code, reward, note, max_uses, expires_at, min_level, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(code, JSON.stringify(bundleWire(prep.bundle)), note, maxUses, Math.floor(expiresAt), minLevel, actor, now);
     audit({ event: 'admin.code_create', actorId: actor, targetId: code, detail: { reward: bundleWire(prep.bundle), maxUses, expiresAt, minLevel, note } });
-    return { ok: true, code: wireCode(q(`SELECT * FROM instagib_codes WHERE code = ?`).get(code) as CodeRow) };
+    return { ok: true, code: wireCode(q(`SELECT * FROM lined_codes WHERE code = ?`).get(code) as CodeRow) };
   })();
 }
 
 export function adminListCodes(): RedeemCodeWire[] {
-  return (q(`SELECT * FROM instagib_codes ORDER BY created_at DESC LIMIT 200`).all() as CodeRow[]).map(wireCode);
+  return (q(`SELECT * FROM lined_codes ORDER BY created_at DESC LIMIT 200`).all() as CodeRow[]).map(wireCode);
 }
 
 export function adminSetCodeActive(actor: string, rawCode: unknown, active: unknown): { ok: true; code: RedeemCodeWire } | { ok: false; error: string } {
   const code = normCode(rawCode);
   if (typeof active !== 'boolean') return { ok: false, error: 'bad_request' };
-  const r = q(`UPDATE instagib_codes SET active = ? WHERE code = ?`).run(active ? 1 : 0, code);
+  const r = q(`UPDATE lined_codes SET active = ? WHERE code = ?`).run(active ? 1 : 0, code);
   if (r.changes === 0) return { ok: false, error: 'not_found' };
   audit({ event: 'admin.code_active', actorId: actor, targetId: code, detail: { active } });
-  return { ok: true, code: wireCode(q(`SELECT * FROM instagib_codes WHERE code = ?`).get(code) as CodeRow) };
+  return { ok: true, code: wireCode(q(`SELECT * FROM lined_codes WHERE code = ?`).get(code) as CodeRow) };
 }
 
 export function adminCodeRedemptions(rawCode: unknown): { player: string; at: number }[] {
   const code = normCode(rawCode);
-  return (q(`SELECT player_id, at FROM instagib_code_redemptions WHERE code = ? ORDER BY at DESC LIMIT 500`).all(code) as { player_id: string; at: number }[]).map((r) => ({
+  return (q(`SELECT player_id, at FROM lined_code_redemptions WHERE code = ? ORDER BY at DESC LIMIT 500`).all(code) as { player_id: string; at: number }[]).map((r) => ({
     player: nameOf(r.player_id),
     at: r.at,
   }));
@@ -404,8 +404,8 @@ export function adminSendGift(actor: string, i: GiftInput, now = Date.now()): { 
   const expiresAt = i.expiresAt == null || i.expiresAt === '' ? 0 : Number(i.expiresAt);
   if (!Number.isFinite(expiresAt) || expiresAt < 0 || (expiresAt > 0 && expiresAt <= now)) return { ok: false, error: 'bad_expiry' };
   const targets: string[] = i.all
-    ? (q(`SELECT id FROM instagib_users`).all() as { id: string }[]).map((r) => r.id)
-    : i.playerId && q(`SELECT 1 FROM instagib_users WHERE id = ?`).get(i.playerId)
+    ? (q(`SELECT id FROM lined_users`).all() as { id: string }[]).map((r) => r.id)
+    : i.playerId && q(`SELECT 1 FROM lined_users WHERE id = ?`).get(i.playerId)
       ? [i.playerId]
       : [];
   if (targets.length === 0) return { ok: false, error: 'no_player' };

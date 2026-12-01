@@ -8,11 +8,11 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingMessage } from 'node:http';
 import { WebSocket } from 'ws';
 
-const dataDir = mkdtempSync(join(tmpdir(), 'instagib-security-'));
+const dataDir = mkdtempSync(join(tmpdir(), 'lined-security-'));
 process.env.DATA_DIR = dataDir;
 process.env.NODE_ENV = 'production';
 process.env.APP_BASE_URL = 'https://arena.test';
-process.env.PORTAL_ORIGINS = 'https://instagib-test.builds.wavedashcdn.com';
+process.env.PORTAL_ORIGINS = 'https://lined-test.builds.wavedashcdn.com';
 process.env.WAVEDASH_GAME_CLOUD_IDS = 'ourproduction,ourplaytest';
 process.env.TRUST_PROXY_HOPS = '0';
 process.env.ADMIN_USERNAMES = 'ExistingAdmin,UnclaimedAdmin';
@@ -40,7 +40,7 @@ for (const [id, username] of [['admin', 'ExistingAdmin'], ['alice', 'AliceAudit'
   db.createUser({ id, username, usernameLower: username.toLowerCase(), pwHash: '00'.repeat(64), pwSalt: 'test', email: null, createdAt: Date.now() - 48 * 3600_000 });
   tokens[id] = randomBytes(32).toString('base64url');
   db.createSession(tokens[id], id, Date.now());
-  sqlite.prepare('UPDATE instagib_stats SET total_xp = 100_000, total_games = 20, credits = 10_000 WHERE player_id = ?').run(id);
+  sqlite.prepare('UPDATE lined_stats SET total_xp = 100_000, total_games = 20, credits = 10_000 WHERE player_id = ?').run(id);
 }
 
 before(async () => {
@@ -79,7 +79,7 @@ async function request(path: string, body?: unknown, id?: string, extra: Record<
   });
 }
 async function socket(id?: string, cookie?: string) {
-  const ws = new WebSocket(`${url.replace('http:', 'ws:')}/ws/instagib`, { origin: 'https://arena.test', headers: { Cookie: cookie ?? (id ? `igsession=${tokens[id]}` : '') } });
+  const ws = new WebSocket(`${url.replace('http:', 'ws:')}/ws/lined`, { origin: 'https://arena.test', headers: { Cookie: cookie ?? (id ? `igsession=${tokens[id]}` : '') } });
   sockets.add(ws);
   const messages: any[] = [];
   ws.on('message', (raw, binary) => { if (!binary) messages.push(JSON.parse(raw.toString())); });
@@ -100,8 +100,8 @@ test('origin allow-list checks scheme and configured origin', () => {
   assert.equal(allowedOrigin(undefined, 'arena.test', true), false);
 });
 test('only our exact portal build is trusted for HTTP and WebSockets', () => {
-  assert.equal(allowedOrigin('https://instagib-test.builds.wavedashcdn.com', 'arena.test', true), true);
-  for (const origin of ['https://other.builds.wavedashcdn.com', 'https://instagib-test.builds.wavedashcdn.com.evil.test', 'http://instagib-test.builds.wavedashcdn.com']) {
+  assert.equal(allowedOrigin('https://lined-test.builds.wavedashcdn.com', 'arena.test', true), true);
+  for (const origin of ['https://other.builds.wavedashcdn.com', 'https://lined-test.builds.wavedashcdn.com.evil.test', 'http://lined-test.builds.wavedashcdn.com']) {
     assert.equal(allowedOrigin(origin, 'arena.test', true), false);
   }
 });
@@ -148,7 +148,7 @@ test('another Wavedash player can preflight, authenticate a session, and connect
   const me = await request('/auth/me', undefined, undefined, { Origin: origin, Cookie: cookie });
   assert.equal((await me.json()).user.username, 'AliceAudit');
   assert.equal(me.headers.get('access-control-allow-origin'), origin);
-  const ws = new WebSocket(`${url.replace('http:', 'ws:')}/ws/instagib`, { origin, headers: { Cookie: cookie } });
+  const ws = new WebSocket(`${url.replace('http:', 'ws:')}/ws/lined`, { origin, headers: { Cookie: cookie } });
   sockets.add(ws);
   await new Promise<void>((resolve, reject) => { ws.once('open', resolve); ws.once('error', reject); });
   ws.close();
@@ -162,7 +162,7 @@ test('another Wavedash player can preflight, authenticate a session, and connect
   assert.equal(denied.headers.get('access-control-allow-origin'), null);
 });
 test('portal preflight, API writes and partitioned account sessions work together', async () => {
-  const origin = 'https://instagib-test.builds.wavedashcdn.com';
+  const origin = 'https://lined-test.builds.wavedashcdn.com';
   const preflight = await fetch(`${url}/api/auth/register`, {
     method: 'OPTIONS', headers: { Origin: origin, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
   });
@@ -217,27 +217,27 @@ test('session tokens are hashed, expire, revoke and cap concurrent sessions', ()
   const token = randomBytes(32).toString('base64url');
   db.createSession(token, 'alice', Date.now());
   assert.equal(db.userIdFromSession(token), 'alice');
-  assert.equal(sqlite.prepare('SELECT 1 FROM instagib_sessions WHERE token = ?').get(token), undefined);
+  assert.equal(sqlite.prepare('SELECT 1 FROM lined_sessions WHERE token = ?').get(token), undefined);
   db.deleteSession(token);
   assert.equal(db.userIdFromSession(token), '');
   const expired = randomBytes(32).toString('base64url');
   db.createSession(expired, 'bob', Date.now() - db.SESSION_MAX_AGE - 1);
   assert.equal(db.userIdFromSession(expired), '');
   for (let i = 0; i < 12; i++) db.createSession(randomBytes(32).toString('base64url'), 'admin', Date.now() + i);
-  assert.equal((sqlite.prepare('SELECT count(*) AS n FROM instagib_sessions WHERE user_id = ?').get('admin') as { n: number }).n, 8);
+  assert.equal((sqlite.prepare('SELECT count(*) AS n FROM lined_sessions WHERE user_id = ?').get('admin') as { n: number }).n, 8);
   // Restore the test admin's HTTP session after the session-cap check.
   db.createSession(tokens.admin, 'admin', Date.now() + 20);
 });
 test('legacy sessions migrate once and keep the existing browser token usable', () => {
-  const legacyDir = mkdtempSync(join(tmpdir(), 'instagib-legacy-session-'));
+  const legacyDir = mkdtempSync(join(tmpdir(), 'lined-legacy-session-'));
   const token = randomBytes(32).toString('base64url');
-  const env = { ...process.env, DATA_DIR: legacyDir, DATABASE_PATH: join(legacyDir, 'instagib.sqlite') };
+  const env = { ...process.env, DATA_DIR: legacyDir, DATABASE_PATH: join(legacyDir, 'lined.sqlite') };
   try {
     execFileSync(process.execPath, ['--input-type=module', '-e', `
       import Database from 'better-sqlite3';
       const sqlite = new Database(process.env.DATABASE_PATH);
-      sqlite.exec('CREATE TABLE instagib_sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)');
-      sqlite.prepare('INSERT INTO instagib_sessions VALUES (?, ?, ?)').run(${JSON.stringify(token)}, 'legacy-user', Date.now());
+      sqlite.exec('CREATE TABLE lined_sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at INTEGER NOT NULL)');
+      sqlite.prepare('INSERT INTO lined_sessions VALUES (?, ?, ?)').run(${JSON.stringify(token)}, 'legacy-user', Date.now());
       sqlite.close();
     `], { env });
     const boot = `
@@ -245,8 +245,8 @@ test('legacy sessions migrate once and keep the existing browser token usable', 
       const db = await import('./server/db.ts');
       const { sqlite } = await import('./server/sqlite.ts');
       assert.equal(db.userIdFromSession(${JSON.stringify(token)}), 'legacy-user');
-      assert.equal(sqlite.prepare('SELECT token_hashed FROM instagib_sessions').get().token_hashed, 1);
-      assert.equal(sqlite.prepare('SELECT token FROM instagib_sessions').get().token.length, 64);
+      assert.equal(sqlite.prepare('SELECT token_hashed FROM lined_sessions').get().token_hashed, 1);
+      assert.equal(sqlite.prepare('SELECT token FROM lined_sessions').get().token.length, 64);
       sqlite.close();
     `;
     for (let i = 0; i < 2; i++) execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', boot], { env });
@@ -304,11 +304,11 @@ test('reward claims enforce owner, expiry, once-only grants and atomic rollback'
   assert.deepEqual(rewards.claimMessage('alice', expiredId, Date.now() + 2000), { ok: false, error: 'expired' });
   rewards.adminSendGift('admin', { playerId: 'alice', title: 'Stale', reward: { credits: 9 } });
   const staleId = rewards.inboxOf('alice').messages[0].id;
-  sqlite.prepare('UPDATE instagib_inbox SET reward = ? WHERE id = ?').run(JSON.stringify({ credits: 9, items: [{ def: 'unknown' }] }), staleId);
+  sqlite.prepare('UPDATE lined_inbox SET reward = ? WHERE id = ?').run(JSON.stringify({ credits: 9, items: [{ def: 'unknown' }] }), staleId);
   const balance = economy.econState('alice').credits;
   assert.throws(() => rewards.claimMessage('alice', staleId));
   assert.equal(economy.econState('alice').credits, balance);
-  assert.equal((sqlite.prepare('SELECT claimed_at FROM instagib_inbox WHERE id = ?').get(staleId) as { claimed_at: number }).claimed_at, 0);
+  assert.equal((sqlite.prepare('SELECT claimed_at FROM lined_inbox WHERE id = ?').get(staleId) as { claimed_at: number }).claimed_at, 0);
 });
 test('redeem codes enforce account uniqueness, global uses and shared IP failure limit', () => {
   assert.equal(rewards.adminCreateCode('admin', { code: 'AUDIT-CODE', maxUses: 1, reward: { credits: 11 } }).ok, true);
