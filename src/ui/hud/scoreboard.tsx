@@ -217,7 +217,7 @@ function SbHeader({
           <span className='hud-sb-modechip'>{mode === 'tdm' ? 'TDM' : mode === 'duel' ? 'Duel' : 'FFA'}</span>
           <span className='truncate'>{modeLine}</span>
         </div>
-        <div className='hud-sb-map'>{info?.mapName || 'Instagib Arena'}</div>
+        <div className='hud-sb-map'>{info?.mapName || 'Lined'}</div>
       </div>
       <div className='flex shrink-0 items-end gap-8'>
         {limit != null && (

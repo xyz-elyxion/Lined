@@ -8,7 +8,7 @@ import { wavedashBuild } from './wavedash';
 // Code-split the game client: it drags in the whole Three.js engine (~1MB), and
 // the landing page shouldn't pay for that on first paint. The /play route loads
 // it lazily; Landing stays eager so the splash is instant.
-const InstagibClient = lazy(() => import('./InstagibClient'));
+const LinedClient = lazy(() => import('./LinedClient'));
 const PodiumLab = lazy(() => import('./PodiumLab'));
 const LockerLab = lazy(() => import('./LockerLab'));
 const RewardsLab = lazy(() => import('./ui/RewardsLab'));
@@ -33,11 +33,11 @@ const Loading = () => (
     {/* The menu's wordmark (same classes), so the hand-off reads as one screen. */}
     <div className='menu-wordmark items-center text-center'>
       <span className='menu-wordmark-main' style={{ fontSize: 'clamp(2.75rem, 6vw, 4.5rem)' }}>
-        Instagib
+        Lined
       </span>
       <span className='menu-wordmark-sub justify-center'>
         <span aria-hidden='true' className='menu-beam' />
-        <span>Arena</span>
+        <span>Arena shooter</span>
       </span>
     </div>
     <div className='mt-8 font-mono text-[10px] uppercase tracking-[0.3em] text-white/45'>Loading</div>
@@ -55,14 +55,14 @@ createRoot(document.getElementById('root')!).render(
       <Route
         path="/"
         element={wavedashBuild ? (
-          <Suspense fallback={<Loading />}><InstagibClient /></Suspense>
+          <Suspense fallback={<Loading />}><LinedClient /></Suspense>
         ) : <Landing />}
       />
       <Route
         path="/play"
         element={
           <Suspense fallback={<Loading />}>
-            <InstagibClient />
+            <LinedClient />
           </Suspense>
         }
       />

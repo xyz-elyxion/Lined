@@ -97,7 +97,7 @@ const CASES: Case[] = [
     name: 'announcer ref (first-blood.ogg)',
     dur: 2.2,
     run: async (e, ctx) => {
-      const buf = await loadClip(ctx, '/sounds/instagib/first-blood.ogg');
+      const buf = await loadClip(ctx, '/sounds/lined/first-blood.ogg');
       if (!buf) return;
       const s = ctx.createBufferSource();
       s.buffer = buf;

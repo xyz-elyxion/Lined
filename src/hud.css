@@ -19,7 +19,7 @@
 .hud-root {
   --hud-motion: 1;
   --hud-in: calc(160ms * var(--hud-motion));
-  --hud-out: 240ms; /* keep in sync with HUD_EXIT_MS (InstagibClient.tsx) */
+  --hud-out: 240ms; /* keep in sync with HUD_EXIT_MS (LinedClient.tsx) */
   --hud-slide: calc(12px * var(--hud-motion));
   --hud-pop: calc(1 + 0.15 * var(--hud-motion));
   --hud-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -8,7 +8,7 @@ import { ordinal, standingOf } from './match-info';
 // Quake-style HUD pieces: the score boxes (big numerals, top-centre), the
 // compact killfeed, the Tab scoreboard, and the "Fight!" call. All are plain
 // presentational components: the store-connected wrappers live with the HUD
-// layout in InstagibClient, and every animation is CSS keyed by an id or a
+// layout in LinedClient, and every animation is CSS keyed by an id or a
 // value (src/hud.css) — nothing here re-renders per frame.
 
 export type HudMatchInfo = {

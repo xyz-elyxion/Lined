@@ -1,11 +1,11 @@
-// Instagib Arena — standalone server.
+// Lined — standalone server.
 //
 // One Node process hosts everything on a single port:
 //   • the built web client (dist/, in production)
 //   • the stats API           ->  /api/stats
-//   • the authoritative game   ->  /ws/instagib  (WebSocket)
+//   • the authoritative game   ->  /ws/lined  (WebSocket)
 //
-// In development this process only serves /api and /ws/instagib; the Vite dev
+// In development this process only serves /api and /ws/lined; the Vite dev
 // server hosts the client and proxies those paths here (see vite.config.ts), so
 // the browser always talks to a single origin — same as production.
 
@@ -27,10 +27,10 @@ import { startTradeSweep } from './trades';
 import { authRouter, adminUsernamesFromEnv } from './auth';
 import { adminApiTokenEnabled, adminRouter, setLiveCountsSource } from './admin';
 import { syncAdminsFromEnv } from './db';
-import { attachInstagibWs } from './instagib-game';
+import { attachLinedWs } from './lined-game';
 import { allowedOrigin, clientIp, portalCors, protectApi } from './security';
 
-const INSTAGIB_WS_PATH = '/ws/instagib';
+const LINED_WS_PATH = '/ws/lined';
 
 // Process-level safety net: a single uncaught throw (a `ws` internal error, a
 // timer callback, an unexpected exception) must NOT take the whole server — and
@@ -53,7 +53,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', false);
 
 // Security headers on every response. The app is a single same-origin bundle —
-// Vite-built JS/CSS under /assets, game assets (.glb/.ogg) and the /ws/instagib
+// Vite-built JS/CSS under /assets, game assets (.glb/.ogg) and the /ws/lined
 // socket are all same-origin — so a tight CSP costs nothing: scripts and
 // connections (incl. the same-origin WebSocket) are 'self'; styles allow inline
 // (React style props + the Play-of-the-Match <style> tag) and Google Fonts;
@@ -165,7 +165,7 @@ if (hasBuild) {
   // SPA fallback: every non-API GET serves index.html so client routes
   // (e.g. /play) deep-link and reload correctly.
   //
-  // Per-route canonical: the shell hardcodes `canonical: https://instagib.win/`,
+  // Per-route canonical: the shell hardcodes `canonical: https://lined.win/`,
   // but a page that self-canonicalizes to a DIFFERENT url gets folded into it
   // by Google ("Alternate page with proper canonical tag") — which conflicts
   // with the sitemap listing /play as indexable. For the small allowlist of
@@ -178,8 +178,8 @@ if (hasBuild) {
     shellByRoute.set(
       route,
       shellHtml
-        .replaceAll('href="https://instagib.win/"', `href="https://instagib.win${route}"`)
-        .replaceAll('content="https://instagib.win/"', `content="https://instagib.win${route}"`),
+        .replaceAll('href="https://lined.win/"', `href="https://lined.win${route}"`)
+        .replaceAll('content="https://lined.win/"', `content="https://lined.win${route}"`),
     );
   }
   // Client routes (src/main.tsx). The dev labs and admin stay reachable but
@@ -232,15 +232,15 @@ server.on('error', (err) => console.error('[server] error', err));
 // (legit game messages are a few hundred bytes) so a modified client can't OOM
 // the process with one giant frame; perMessageDeflate off avoids decompression
 // amplification.
-const instagibWss = new WebSocketServer({
+const linedWss = new WebSocketServer({
   noServer: true,
   maxPayload: 16 * 1024,
   perMessageDeflate: false,
 });
-({ liveCounts } = attachInstagibWs(instagibWss));
+({ liveCounts } = attachLinedWs(linedWss));
 // Let the token-gated metrics API report live concurrency too (one-call /report).
 setLiveCountsSource(liveCounts);
-instagibWss.on('error', (err) => console.error('[ws] server error', err));
+linedWss.on('error', (err) => console.error('[ws] server error', err));
 
 // Connection caps so a flood can't exhaust slots/memory on a public alpha.
 // Env-overridable so load/stress tests can raise them from a single host (and so
@@ -252,7 +252,7 @@ const wsPerIp = new Map<string, number>();
 server.on('upgrade', (req, socket, head) => {
   const { url } = req;
   const pathname = url ? url.split('?')[0] : '';
-  if (pathname !== INSTAGIB_WS_PATH) {
+  if (pathname !== LINED_WS_PATH) {
     socket.destroy();
     return;
   }
@@ -273,7 +273,7 @@ server.on('upgrade', (req, socket, head) => {
   // upgrade event types the stream as a bare Duplex; the runtime object is a
   // net/TLS Socket that has setNoDelay — guard so it's a no-op if it ever isn't.)
   (socket as { setNoDelay?: (on: boolean) => void }).setNoDelay?.(true);
-  instagibWss.handleUpgrade(req, socket, head, (ws: WebSocket) => {
+  linedWss.handleUpgrade(req, socket, head, (ws: WebSocket) => {
     wsTotal++;
     wsPerIp.set(ip, (wsPerIp.get(ip) ?? 0) + 1);
     (ws as WebSocket & { isAlive?: boolean }).isAlive = true;
@@ -287,14 +287,14 @@ server.on('upgrade', (req, socket, head) => {
       if (n <= 0) wsPerIp.delete(ip);
       else wsPerIp.set(ip, n);
     });
-    instagibWss.emit('connection', ws, req);
+    linedWss.emit('connection', ws, req);
   });
 });
 
 // Heartbeat: terminate sockets that stop answering pings (half-open TCP, yanked
 // network) so dead peers don't hold game slots until the app-level stale sweep.
 const wsHeartbeat = setInterval(() => {
-  for (const ws of instagibWss.clients) {
+  for (const ws of linedWss.clients) {
     const w = ws as WebSocket & { isAlive?: boolean };
     if (w.isAlive === false) {
       ws.terminate();
@@ -312,8 +312,8 @@ wsHeartbeat.unref();
 startTradeSweep(); // expire stale trade offers (48 h)
 
 server.listen(port, host, () => {
-  console.log(`> Instagib Arena server ready on http://${host}:${port}`);
-  console.log(`>   game socket:  ws://${host}:${port}${INSTAGIB_WS_PATH}`);
+  console.log(`> Lined server ready on http://${host}:${port}`);
+  console.log(`>   game socket:  ws://${host}:${port}${LINED_WS_PATH}`);
   console.log(`>   stats api:    http://${host}:${port}/api/stats`);
   console.log(
     `>   metrics api:  http://${host}:${port}/api/admin/metrics/report ` +

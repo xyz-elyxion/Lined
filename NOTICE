@@ -1,5 +1,5 @@
-Instagib Arena
-Copyright (c) 2024-2026 the Instagib Arena maintainer (@8tp)
+Lined
+Copyright (c) 2024-2026 the Lined maintainer (@8tp)
 
 This product's SOURCE CODE is licensed under the GNU Affero General Public
 License v3.0 (see LICENSE).
@@ -8,13 +8,13 @@ GAME ASSETS are licensed SEPARATELY from the code and are NOT covered by the
 AGPL grant. Each asset retains the license under which it was obtained:
 
 ────────────────────────────────────────────────────────────────────────────
-Announcer voices — default "legacy" pack (public/sounds/instagib/)
+Announcer voices — default "legacy" pack (public/sounds/lined/)
   - "Announcer Kill Sounds" by Arkhados — CC-BY-3.0
   - "Classic Killstreak Announcer Voices" by Salatiel — CC-BY-SA-4.0
   Full credits + the CC-BY-SA share-alike note:
-  public/sounds/instagib/README.md
+  public/sounds/lined/README.md
 
-Announcer voices — "kuon" pack (public/sounds/instagib/announcer/kuon/)
+Announcer voices — "kuon" pack (public/sounds/lined/announcer/kuon/)
   Generated with ElevenLabs text-to-speech. This audio is NOT licensed under
   the AGPL and is NOT placed under any open license by this repository. It is
   included for use with the canonical deployment; its use and redistribution
@@ -23,5 +23,5 @@ Announcer voices — "kuon" pack (public/sounds/instagib/announcer/kuon/)
   licensed to distribute — the game falls back gracefully when they are absent.
 ────────────────────────────────────────────────────────────────────────────
 
-If you redistribute Instagib Arena (source or a running service), keep this
+If you redistribute Lined (source or a running service), keep this
 NOTICE and the per-asset attribution files intact.

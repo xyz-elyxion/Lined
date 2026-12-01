@@ -19,7 +19,7 @@ import { EmoteProps } from './emote-props';
 //   → aim layer (pitch through spine/neck/head; gun hold on the aim line)
 //   → optional full-body emote clip, blended in/out (+ its hard-light props)
 //   → solver (FK + two-bone IK for all four limbs) → bone matrices.
-// Death is an instagib: the body's own rigid parts fly apart (see gibs.ts).
+// Death is an lined: the body's own rigid parts fly apart (see gibs.ts).
 // Purely visual — hitboxes and positions are never written.
 
 export type CharacterModel = {
@@ -182,7 +182,7 @@ export class CharacterAnimator {
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
 
-  // Instagib: burst the body into its rigid parts. Always succeeds (even in
+  // Lined: burst the body into its rigid parts. Always succeeds (even in
   // mid-air — chunks just fall and shrink without a floor to bounce on).
   // `style` = the killer's finisher: it picks how the body breaks apart.
   die(floor?: GibFloor, style: KillEffectStyle = DEFAULT_KILL_EFFECT): boolean {

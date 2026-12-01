@@ -1,4 +1,4 @@
-# Instagib Arena — Progression (2.0)
+# Lined — Progression (2.0)
 
 How XP, levels, credits, the Career Road, the hat case and challenges work, as
 built. **Cosmetic-only — never pay/grind-to-win.** Nothing here touches aim,
@@ -12,14 +12,14 @@ Code map:
 | Cosmetic catalog: sources, prices, rarities, case pool | `src/game/cosmetics.ts` (shared) |
 | Challenge pools, rotation, UTC periods | `src/game/challenges.ts` (shared) |
 | Persistence, payouts, case roll, catch-up | `server/db.ts` (`recordMatch`, `getProfile`, `openCase`, …) |
-| Online match recording (authoritative) | `server/instagib-game.ts` (`settleClient` / `settleRoom`) |
+| Online match recording (authoritative) | `server/lined-game.ts` (`settleClient` / `settleRoom`) |
 | REST surface | `server/stats.ts` |
 
 ---
 
 ## 1. Trust model
 
-- **Online matches are recorded by the game server.** `server/instagib-game.ts`
+- **Online matches are recorded by the game server.** `server/lined-game.ts`
   already decides every hit; it now also keeps per-player match counters —
   accepted shots, counting frags, headshots, current/best kill streak, frags per
   victim, match start — on each `ClientRecord`. They reset with frags/deaths
@@ -169,7 +169,7 @@ Totals: 36 cosmetics, 10 keys, 20,230 credits.
 | 37 | Party Foul (finisher, rare) | | | |
 | 39 | Come Get Some (emote, rare) | | | |
 
-**Payout.** `instagib_stats.road_level` is the highest road level already paid.
+**Payout.** `lined_stats.road_level` is the highest road level already paid.
 Whenever XP moves (a match, a challenge claim) or on `GET /api/profile`, the
 server pays every step in `(road_level, level]` — credits, free rolls, items —
 and sets `road_level = level`. That makes each step pay exactly once and gives
@@ -239,7 +239,7 @@ Replaced by the case system in docs/economy.md §2 (`POST /api/cases/open`).
 
 ## 9. Data
 
-`instagib_stats` (additive `ALTER TABLE` guards in `ensureColumns`):
+`lined_stats` (additive `ALTER TABLE` guards in `ensureColumns`):
 
 | Column | Meaning |
 |---|---|
@@ -254,7 +254,7 @@ Replaced by the case system in docs/economy.md §2 (`POST /api/cases/open`).
 | `free_rolls`, `econ_v3`, `legacy_unlocked`, `equipped_items` | economy v3 (docs/economy.md §9) |
 | `offline_day`, `offline_xp` | offline XP earned on that UTC day (daily cap) |
 
-`instagib_challenges (player_id, challenge, period, progress, goal, claimed)` —
+`lined_challenges (player_id, challenge, period, progress, goal, claimed)` —
 progress per challenge instance; definitions live in code.
 
 ## 10. API

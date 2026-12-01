@@ -1,4 +1,4 @@
-# Instagib Arena — Plan
+# Lined — Plan
 
 > **Historical design doc.** Written while the game lived in the Holocron/Bespick
 > arcade. Parts are aspirational and diverged from what shipped — the
@@ -7,7 +7,7 @@
 > (not a Rapier sim). For the *current* architecture see
 > [`ARCHITECTURE.md`](ARCHITECTURE.md). Kept for design rationale and roadmap.
 
-Browser-based, server-authoritative FPS in the spirit of Quake Instagib / Ratz Instagib. Lives in the existing Bespick arcade alongside chess, 8-ball, etc., but runs against a new dedicated game-server backend on the GPU/CPU box rather than the closet Mac.
+Browser-based, server-authoritative FPS in the spirit of Quake Lined / Ratz Lined. Lives in the existing Bespick arcade alongside chess, 8-ball, etc., but runs against a new dedicated game-server backend on the GPU/CPU box rather than the closet Mac.
 
 ---
 
@@ -26,7 +26,7 @@ The whole project hinges on three things; everything else is in service of these
 4. **CTF** — much later; needs flag entities + base spawns.
 
 ### Out of scope for v1
-- Pickups (no armor/health to grab; instagib doesn't need them). Maybe jump pads and teleporters.
+- Pickups (no armor/health to grab; lined doesn't need them). Maybe jump pads and teleporters.
 - Custom skins / cosmetics. Reuse the existing Bespick store framework if/when added.
 - Mobile/touch. Desktop + mouse + keyboard only.
 
@@ -75,7 +75,7 @@ Targeted shape. Nothing here exists yet — this is what the first PR scaffolds.
 
 ```
 bespick/
-  src/app/(tools)/arcade/instagib/          # Next.js client routes
+  src/app/(tools)/arcade/lined/          # Next.js client routes
     page.tsx                                # lobby / mode select
     play/page.tsx                           # mounts the game canvas
     _components/
@@ -88,7 +88,7 @@ bespick/
       net/
       prediction/
 
-packages/instagib-shared/                   # workspace pkg (new)
+packages/lined-shared/                   # workspace pkg (new)
   src/
     movement.ts                             # MUST be identical on client + server
     weapons.ts
@@ -96,7 +96,7 @@ packages/instagib-shared/                   # workspace pkg (new)
     constants.ts                            # tickrate, speeds, etc.
     map.ts                                  # map loading + collision baking
 
-services/instagib-game-server/              # new top-level service
+services/lined-game-server/              # new top-level service
   src/
     index.ts                                # orchestrator (spawns children)
     match.ts                                # single-match worker entrypoint
@@ -167,11 +167,11 @@ These are starting points — expect ~2 weeks of tuning during the prototype pha
 **Layout on the GPU server:**
 - **Nginx (or Caddy)** terminates TLS for both Next.js and the game-server WebSocket connections. Game traffic on a port range, e.g. `wss://games.bespick.us:7000-7099`.
 - **Next.js app** runs as today (PM2 cluster), behind nginx on 443.
-- **Instagib orchestrator** runs as a PM2 process. It owns a port pool (e.g. 7000–7099 = 100 concurrent matches), maintains a match registry, and spawns child Node processes per match.
+- **Lined orchestrator** runs as a PM2 process. It owns a port pool (e.g. 7000–7099 = 100 concurrent matches), maintains a match registry, and spawns child Node processes per match.
 - **Match child process** binds to its assigned port, runs the 64Hz sim, accepts up to N WS connections (mode-dependent), closes itself when the match ends + 30s drain.
 
 **Match lifecycle:**
-1. Player clicks "Find match" in `/arcade/instagib`.
+1. Player clicks "Find match" in `/arcade/lined`.
 2. Next.js API hits orchestrator: "request match for mode=duel, players=[A,B]".
 3. Orchestrator allocates port, spawns child, returns `(host, port, matchId, token)` per player.
 4. Each player's browser connects directly to that port over WSS, presenting the token.
@@ -201,7 +201,7 @@ Each phase ends with something playable, even if ugly.
 - **Goal:** movement feels good in single-player. If it doesn't feel good here, nothing else matters.
 
 ### Phase 2 — Networking spike (1–2 weeks)
-- Stand up `services/instagib-game-server` minimal: one process, fixed port, WS endpoint, no orchestrator yet.
+- Stand up `services/lined-game-server` minimal: one process, fixed port, WS endpoint, no orchestrator yet.
 - Two browsers connect to same room, see each other as capsules.
 - No prediction, no lag comp — just naïve "render where the server says they are" to validate the wire format.
 
@@ -244,7 +244,7 @@ Each phase ends with something playable, even if ugly.
 
 ## 10. Decisions still needed before Phase 1
 
-- Workspace tooling: this repo isn't currently a monorepo. Do we add pnpm/turbo, or just symlink a `packages/` directory consumed via tsconfig paths? **Recommendation:** start with tsconfig path aliases to keep tooling change small; promote to a real workspace when a second consumer of `instagib-shared` appears.
+- Workspace tooling: this repo isn't currently a monorepo. Do we add pnpm/turbo, or just symlink a `packages/` directory consumed via tsconfig paths? **Recommendation:** start with tsconfig path aliases to keep tooling change small; promote to a real workspace when a second consumer of `lined-shared` appears.
 - Authentication for game-server connections: short-lived JWT minted by Next API, validated by orchestrator on connect. Clerk session does not extend to the game-server process directly.
-- Match persistence schema: extend the existing arcade match tables vs. dedicated `instagib_match`? **Recommendation:** dedicated table — frag-by-frag detail won't fit the existing shape, and arcade aggregates can read from it.
-- Naming. "Instagib Arena" is the working title; if there's a Bespick brand pun, swap before going public.
+- Match persistence schema: extend the existing arcade match tables vs. dedicated `lined_match`? **Recommendation:** dedicated table — frag-by-frag detail won't fit the existing shape, and arcade aggregates can read from it.
+- Naming. The public brand is "Lined"; internal game concepts and identifiers may continue to use lined terminology.

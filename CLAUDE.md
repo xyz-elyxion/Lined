@@ -1,7 +1,7 @@
-# Instagib Arena — working notes for Claude
+# Lined — working notes for Claude
 
-Browser instagib FPS. Three.js 0.184 (WebGL) client + React 19 / Tailwind 4 UI, Node
-`ws` server, SQLite. Live at instagib.win on Railway. Architecture: `docs/ARCHITECTURE.md`.
+Browser railgun FPS. Three.js 0.184 (WebGL) client + React 19 / Tailwind 4 UI, Node
+`ws` server, SQLite. Live at lined.win on Railway. Architecture: `docs/ARCHITECTURE.md`.
 Roadmap: `docs/ROADMAP.md`.
 
 ## Commands
@@ -31,7 +31,7 @@ Deliver what was asked at the scope intended. If you find a pre-existing bug, pe
 or behavior the task doesn't mention, don't fix or extend it in this change unless the
 requested behavior cannot work without it; report it as a follow-up. Where the task is
 ambiguous, implement the reading the surrounding code most directly supports and state the
-assumption. Prefer targeted edits over whole-file rewrites; `src/InstagibClient.tsx` is
+assumption. Prefer targeted edits over whole-file rewrites; `src/LinedClient.tsx` is
 large, edit surgically.
 
 ## Subagents

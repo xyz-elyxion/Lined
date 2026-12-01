@@ -233,7 +233,7 @@ export class RemotePlayer {
     this.shieldMesh.visible = false;
     const p = this.group.position;
     if (this.anim?.die(probeGibFloor(p.x, p.y, p.z) ?? undefined, style)) {
-      // Instagib: the body bursts into gibs where it stood (the killer's kill
+      // Lined: the body bursts into gibs where it stood (the killer's kill
       // effect plays on top from Game); it hides once the chunks are gone.
       this.deadHidden = false;
       this.setPlateHidden(true);

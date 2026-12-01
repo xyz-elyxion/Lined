@@ -18,7 +18,7 @@ per-tier odds each ~4–5× rarer). Research notes: see the PR description.
 - **ItemDef** (static, in code — `src/game/items/catalog.ts`): what an item *is* — id, slot,
   name, blurb, tier, art key (the code-built model / effect it renders), `tradable`, and which
   cases drop it. Ids are stable forever (`hat.tophat`, `face.aviators`, `back.cape.crimson`…).
-- **ItemInstance** (DB row, `instagib_items`): one owned copy — `uid` (random 12-char id), `def`,
+- **ItemInstance** (DB row, `lined_items`): one owned copy — `uid` (random 12-char id), `def`,
   `mint` (serial per def: "#37"), `quality`, `attrs`, `origin`, `tradable`, `created_at`,
   `owner_id`, `state` (`owned | listed | traded-away | salvaged | revoked`).
 - **Defaults** (bare head, stock finish, cyan beam, pulse finisher, cheer emote, slate card…) are
@@ -67,7 +67,7 @@ Internal quality ids are stable (stored in DB rows, listings, codes); players se
   hat roll (Legendary+ hats 5%); Taunt case emotes 2%. Shown as "Anomalous <Hat>" with the effect name.
 - **Tracked** (`strange`; finishes, finishers, beams): 10%. Carries `kills` (server-counted, on the
   item, survives trades) and a rank name from `STRANGE_RANKS` (Tracked → Zeroed-In → … → Kilofrag →
-  … → Instagib Incarnate). A Tracked finish carries a kill-counter module on the gun model that
+  … → Lined Incarnate). A Tracked finish carries a kill-counter module on the gun model that
   ticks up live in-match and faces the camera during weapon inspect.
 - **Killstreak** (finishes only): 6%. Sheens (Arc Blue, Solar Gold, Afterburn, Radium, Neon Mint, Ultraviolet,
   Magenta Surge) and professional effects (Ember Crown, Neural Arc, Vortex, Wildfire, Gravity Well, Meltdown,
@@ -125,7 +125,7 @@ Out: cases, market tax, listing fee. Salvage returns credits below case EV (~12%
 
 ## 3b. Daily free case + Seasons
 - **Daily free case** — one free open of any STANDARD case (not the Vault) per UTC day per account
-  (`instagib_stats.last_daily_case`). Same roll as a paid open (odds + qualities). Separate from
+  (`lined_stats.last_daily_case`). Same roll as a paid open (odds + qualities). Separate from
   banked free rolls. `POST /api/cases/open {caseId, pay:'credits'|'roll'|'daily'}`;
   `GET /api/cases` adds `dailyAvailable` / `nextDailyAt` / `season`.
   (Replaced the Daily Spin wheel, retired 2026-09-29; spin-won items keep origin `spin`.)
@@ -157,7 +157,7 @@ come from `def`/`quality` snapshotted on the listing row (indexed) and are memoi
 - Bound items (titles, founder, road rewards, admin items flagged bound) never trade/list.
 
 ## 6. Reset + onboarding (migration)
-- `instagib_stats.unlocked` is copied to `legacy_unlocked` (kept for audit, never read again);
+- `lined_stats.unlocked` is copied to `legacy_unlocked` (kept for audit, never read again);
   `unlocked`/`equipped`/`case_keys` are cleared; equipped resets to defaults.
 - Every existing account gets, once (idempotent flag `econ_v3`): credits `300 + 25 × level`
   (cap 3,000) and free rolls by level: L1–4: 3, L5–9: 5, L10–19: 8, L20+: 12. Plus a bound
@@ -168,7 +168,7 @@ come from `def`/`quality` snapshotted on the listing row (indexed) and are memoi
 ## 7. Admin
 Match rows in the audit log carry `credits` (paid: match + challenges + road) and, for online
 matches, `durationMs` (the player's time in the match). Concurrency is sampled once a minute into
-`instagib_concurrency` (pruned to 90 days). The dashboard's economy / engagement / cohort /
+`lined_concurrency` (pruned to 90 days). The dashboard's economy / engagement / cohort /
 concurrency views read `server/admin-metrics.ts`.
 Admin API + dashboard tab: search a player's inventory; mint any def with chosen quality/attrs
 (or a custom one-off: name, description, tint, effect, tier incl. Unobtainable, bound or not);
@@ -178,11 +178,11 @@ grant credits / free rolls; revoke an item (state `revoked`, logged); view an it
 Server `server/rewards.ts`; types `RewardBundle` / `InboxMessageWire` / `RedeemCodeWire` / `RedeemResult`.
 - **Reward bundle** — `{credits?, rolls?, items?: [{def, quality?, attrs?, tier?, bound?}]}` (≤1M ⛁, ≤1000 rolls,
   ≤10 items). Validated at creation (`prepareBundle` → `prepareAdminItem`) and re-validated at grant time.
-- **Codes** (`instagib_codes`, `instagib_code_redemptions`) — admin creates (custom `A-Z0-9-` 3–32 chars, or a random
+- **Codes** (`lined_codes`, `lined_code_redemptions`) — admin creates (custom `A-Z0-9-` 3–32 chars, or a random
   `XXXX-XXXX-XXXX`), with max uses (0 = ∞), expiry, min level, note; can deactivate. A player redeems once
   (`POST /api/codes/redeem {code}`): credits/rolls/items (origin `code`) granted in ONE transaction + an inbox receipt.
   Brute-force guard: 10 failed attempts / 10 min per account and per IP.
-- **Inbox** (`instagib_inbox`) — `GET /api/inbox` (`?summary=1` → unread/unclaimed counts),
+- **Inbox** (`lined_inbox`) — `GET /api/inbox` (`?summary=1` → unread/unclaimed counts),
   `POST /api/inbox/:id/read` (`all` ok), `POST /api/inbox/:id/claim` (attachments minted, origin `gift`, once).
   Kinds: `gift` (claimable), `code` (receipt), `system` (text only).
 - **Admin** — `GET/POST /api/admin/codes`, `POST /api/admin/codes/:code/active`, `GET /api/admin/codes/:code/redemptions`,
@@ -196,15 +196,15 @@ cancel by jumping), the server relays a `taunt` event to the room so everyone se
 **unusual taunt** plays its effect around you. 3 s cooldown.
 
 ## 9. Tables (server)
-- `instagib_items(uid PK, owner_id, def, mint, quality TEXT(json array), attrs TEXT(json),
+- `lined_items(uid PK, owner_id, def, mint, quality TEXT(json array), attrs TEXT(json),
   origin, tradable INT, state, created_at, updated_at)` + indexes (owner_id,state), (def).
-- `instagib_item_events(id PK, uid, ts, kind, from_id, to_id, meta TEXT)` — mint / trade /
+- `lined_item_events(id PK, uid, ts, kind, from_id, to_id, meta TEXT)` — mint / trade /
   list / unlist / sale / salvage / equip? (no) / revoke / admin.
-- `instagib_mint_counters(def PK, next INT)`.
-- `instagib_market(id PK, uid, seller_id, price, created_at, state, buyer_id, sold_at)`.
-- `instagib_trades(id PK, from_id, to_id, give TEXT, get TEXT, give_credits, get_credits, note,
+- `lined_mint_counters(def PK, next INT)`.
+- `lined_market(id PK, uid, seller_id, price, created_at, state, buyer_id, sold_at)`.
+- `lined_trades(id PK, from_id, to_id, give TEXT, get TEXT, give_credits, get_credits, note,
   state, created_at, resolved_at)`.
-- `instagib_stats` new cols: `free_rolls INT`, `econ_v3 INT`,
+- `lined_stats` new cols: `free_rolls INT`, `econ_v3 INT`,
   `legacy_unlocked TEXT`, `equipped_items TEXT(json slot→uid)`.
 
 ## 10. API (REST, cookie auth; all writes rate-limited + transactional)
@@ -229,12 +229,12 @@ cancel by jumping), the server relays a `taunt` event to the room so everyone se
 
 Files: `server/economy.ts` (tables, migration, mint, entitlements, equip/looks, salvage, cases,
 strange, admin ops), `server/market.ts`, `server/trades.ts`, `server/economy-routes.ts` (REST),
-admin routes in `server/admin.ts`, WS in `server/instagib-game.ts`, shared connection `server/sqlite.ts`.
+admin routes in `server/admin.ts`, WS in `server/lined-game.ts`, shared connection `server/sqlite.ts`.
 
 - **Entitlements vs instances.** Cards, titles, announcer packs and the staff name colour are
   *entitlements*: an owned-def set computed live (`entitlementsFor`): defaults ∪ level-gated cards /
   announcers ∪ achievement titles (from career stats) ∪ `title.founder` (account created before the
-  v3 deploy, `instagib_meta.econ_v3_at`) ∪ staff-only card/name/title (live from `is_admin`) ∪
+  v3 deploy, `lined_meta.econ_v3_at`) ∪ staff-only card/name/title (live from `is_admin`) ∪
   credit-priced cards/titles bought before the reset (`legacy_unlocked`, grandfathered). Nothing is
   minted for them. Everything else equippable is an instance.
 - **Equip tokens.** `equipped_items` maps slot → token: an instance `uid`, or `def:<id>` for a
@@ -256,7 +256,7 @@ admin routes in `server/admin.ts`, WS in `server/instagib-game.ts`, shared conne
   per account. Items are not escrowed (an offer whose item was listed/moved fails at accept as
   `offer_stale`). Expiry sweep every minute + lazily.
 - **Origin** on the instance row is updated on transfer (`market` / `trade`); the full history is in
-  `instagib_item_events` (mint / list / unlist / sale / trade / salvage / revoke).
+  `lined_item_events` (mint / list / unlist / sale / trade / salvage / revoke).
 - **New accounts** get the same onboarding as migrated ones (level-1 bundle: 325 ⛁ + 3 rolls) the
   moment they register (`createUser`).
 - **Admin promotion** mints the staff instances (bound, origin `admin`); demotion revokes them.

@@ -96,7 +96,7 @@ export function AdminGiftsTab({ initialPlayer }: { initialPlayer?: string }) {
     kind: hasReward ? 'gift' : 'system',
     title: title.trim() || 'Your title here',
     body: body.trim(),
-    sender: 'Instagib Staff',
+    sender: 'Lined Staff',
     createdAt: Date.now(),
     readAt: 0,
     claimedAt: 0,

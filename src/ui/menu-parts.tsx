@@ -22,10 +22,10 @@ export function MenuWordmark({ as = 'h1' }: { as?: 'h1' | 'div' }) {
   const Tag = as;
   return (
     <Tag className='menu-wordmark select-none'>
-      <span className='menu-wordmark-main'>Instagib</span>
+      <span className='menu-wordmark-main'>Lined</span>
       <span className='menu-wordmark-sub'>
         <span aria-hidden='true' className='menu-beam' />
-        <span>Arena</span>
+        <span>Arena shooter</span>
       </span>
     </Tag>
   );

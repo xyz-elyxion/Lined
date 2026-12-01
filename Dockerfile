@@ -1,4 +1,4 @@
-# Instagib Arena — multi-stage image.
+# Lined — multi-stage image.
 #
 # Build stage: install everything (incl. dev deps) and produce the client
 # bundle in dist/. Runtime stage: a lean image with only production deps
@@ -34,9 +34,9 @@ COPY --from=build /app/dist ./dist
 COPY server ./server
 COPY src/game ./src/game
 COPY tsconfig*.json ./
-COPY scripts/docker-entrypoint.sh /usr/local/bin/instagib-entrypoint
-RUN chmod 755 /usr/local/bin/instagib-entrypoint
-ENTRYPOINT ["instagib-entrypoint"]
+COPY scripts/docker-entrypoint.sh /usr/local/bin/lined-entrypoint
+RUN chmod 755 /usr/local/bin/lined-entrypoint
+ENTRYPOINT ["lined-entrypoint"]
 EXPOSE 8787
 # The SQLite stats DB lives at /app/data — mount a persistent volume there so it
 # survives container churn. On Railway, attach a Railway Volume at /app/data

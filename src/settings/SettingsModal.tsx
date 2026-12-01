@@ -583,7 +583,7 @@ export function SettingsModal({
                   label='Server URL'
                   hint='Blank uses this server. LAN / dev only.'
                   value={settings.serverUrl}
-                  placeholder='wss://your-server.example/ws/instagib'
+                  placeholder='wss://your-server.example/ws/lined'
                   onChange={(v) => set({ serverUrl: v.trim() })}
                 />,
               ),

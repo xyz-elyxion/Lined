@@ -116,7 +116,7 @@ export default function Landing() {
           <div className="flex items-center gap-2.5">
             <CrosshairMark />
             <span className="font-display text-[13px] font-semibold uppercase tracking-[0.1em] text-white/75">
-              Instagib Arena
+              Lined
             </span>
           </div>
           <nav
@@ -146,10 +146,10 @@ export default function Landing() {
         <main className="mx-auto grid w-full max-w-7xl gap-10 px-5 pb-12 pt-10 sm:px-10 lg:min-h-[calc(100%-7rem)] lg:grid-cols-[1fr_22rem] lg:items-end lg:gap-14 lg:pt-0">
           <section className="menu-enter max-w-xl lg:self-center">
             <h1 className="menu-wordmark landing-wordmark">
-              <span className="menu-wordmark-main">Instagib</span>
+              <span className="menu-wordmark-main">Lined</span>
               <span className="menu-wordmark-sub">
                 <span aria-hidden="true" className="menu-beam" />
-                <span>Arena</span>
+                <span>Arena shooter</span>
               </span>
             </h1>
             {/* Sentences never split: if the line must wrap, it wraps between them. */}
@@ -158,7 +158,7 @@ export default function Landing() {
               <span className="whitespace-nowrap">One kill.</span>
             </p>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-white/65">
-              Quake-style instagib, free in the browser and server-authoritative. The railgun
+              Quake-style railgun arena play, free in the browser and server-authoritative. The railgun
               always kills — so the whole game is <span className="text-white/90">aim and movement</span>.
               Strafe, dash, double-jump, wall-jump.
             </p>
@@ -169,7 +169,7 @@ export default function Landing() {
                   Best played on a computer
                 </p>
                 <p className="mt-1.5 text-sm leading-relaxed text-white/70">
-                  Instagib Arena needs a <span className="text-white">mouse and keyboard</span> —
+                  Lined needs a <span className="text-white">mouse and keyboard</span> —
                   open this link on a desktop to play. You can still look around below.
                 </p>
                 <Link
@@ -254,7 +254,7 @@ export default function Landing() {
           <span>Desktop · best in Chrome / Edge</span>
           {/* Plain links to the server-rendered content pages (crawlable). */}
           <nav aria-label="Guides" className="flex flex-wrap gap-x-4">
-            <a href="/what-is-instagib" className="transition hover:text-white/80">What is instagib?</a>
+            <a href="/what-is-lined" className="transition hover:text-white/80">What is Lined?</a>
             <a href="/how-to-play" className="transition hover:text-white/80">How to play</a>
             <a href="/maps" className="transition hover:text-white/80">Maps</a>
             <a href="/leaderboard" className="transition hover:text-white/80">Leaderboard</a>

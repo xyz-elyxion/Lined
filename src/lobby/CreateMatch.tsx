@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { DeckButton, ModalShell, SegButton, UtilButton } from '../deck';
 import { toast } from '../deck-core';
 import type { Settings } from '../app-types';
-import type { MatchConfig } from '../InstagibClient';
+import type { MatchConfig } from '../LinedClient';
 import { GAME_MODES, MAX_PLAYERS, type BotDifficulty, type GameMode } from '../game/constants';
 import { MAPS } from '../game/map';
 import { ONLINE_MAP_POOL } from '../game/arena-data';

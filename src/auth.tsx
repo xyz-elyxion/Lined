@@ -62,7 +62,7 @@ export function useAuth(): AuthApi {
       .then((d: { user: Account }) => {
         if (active) setAccount(d.user ?? null);
       })
-      .catch(() => { if (active && wavedashBuild) setPlatformError('Wavedash progress could not be connected. Reload to retry, or sign in to an Instagib account.'); })
+      .catch(() => { if (active && wavedashBuild) setPlatformError('Wavedash progress could not be connected. Reload to retry, or sign in to a Lined account.'); })
       .finally(() => {
         if (active) setReady(true);
       });
@@ -73,7 +73,7 @@ export function useAuth(): AuthApi {
 
   useEffect(() => {
     if (!account?.wavedash || !wavedashBuild) return;
-    const unwatch = watchWavedashSaves((success) => setPlatformError(success ? null : 'Your progress is saved in Instagib. Wavedash stats could not sync; reload to retry.'));
+    const unwatch = watchWavedashSaves((success) => setPlatformError(success ? null : 'Your progress is saved in Lined. Wavedash stats could not sync; reload to retry.'));
     void syncWavedashCareer();
     const timer = window.setInterval(() => void syncWavedashCareer(), 15_000);
     const onVisible = () => { if (!document.hidden) void syncWavedashCareer(); };

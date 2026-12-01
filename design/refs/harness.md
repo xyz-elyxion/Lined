@@ -26,7 +26,7 @@ if(ov){ov.style.backdropFilter='none';ov.style.background='transparent';[...ov.c
 ## Scenes worth capturing
 1. Spawn wide shot (shadows + trim + sky). 2. Mid-fight with a rail beam + impact.
 3. Kill burst. 4. Viewmodel idle + after firing. 5. `/lockerlab` (hats, unusual particles).
-6. Lobby, Settings, Locker, Leaderboard, Onboarding (`localStorage.removeItem('instagib-onboarded')`).
+6. Lobby, Settings, Locker, Leaderboard, Onboarding (`localStorage.removeItem('lined-onboarded')`).
 Name files `design/shots/<track>-r<round>-<scene>.jpg`.
 
 ## Headless captures (parallel-safe): `scripts/shot.mjs`

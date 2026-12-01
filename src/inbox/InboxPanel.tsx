@@ -313,7 +313,7 @@ export function MessageRow({
         <span className='ib-msg-main'>
           <span className='ib-msg-title'>{m.title}</span>
           <span className='ib-msg-meta'>
-            <span>{m.sender || 'Instagib Staff'}</span>
+            <span>{m.sender || 'Lined Staff'}</span>
             <time dateTime={new Date(m.createdAt).toISOString()} title={new Date(m.createdAt).toLocaleString()}>
               {timeAgo(m.createdAt)}
             </time>

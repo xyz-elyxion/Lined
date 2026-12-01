@@ -192,7 +192,7 @@ export const STRANGE_RANKS: readonly { kills: number; name: string }[] = [
   { kills: 5000, name: 'Hyperlethal' },
   { kills: 7500, name: 'Transcendent' },
   { kills: 7777, name: 'Jackpot' },
-  { kills: 8500, name: 'Instagib Incarnate' },
+  { kills: 8500, name: 'Lined Incarnate' },
 ];
 
 export function strangeRank(kills: number): string {
@@ -294,7 +294,7 @@ export type InboxMessageWire = {
   kind: InboxKind;
   title: string;
   body: string;
-  sender: string; // display name, e.g. "Instagib Staff"
+  sender: string; // display name, e.g. "Lined Staff"
   createdAt: number;
   readAt: number; // 0 = unread
   claimedAt: number; // 0 = attachments not yet claimed (or none)

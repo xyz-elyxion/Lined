@@ -41,7 +41,7 @@ function StateHeader({
 }
 
 // First-run welcome: pick a display name + a quick controls primer. Shown once
-// (guarded by the `instagib-onboarded` localStorage flag).
+// (guarded by the `lined-onboarded` localStorage flag).
 export function OnboardingModal({
   onPlayGuest,
   onCreateAccount,
@@ -80,7 +80,7 @@ export function OnboardingModal({
         </span>
         <div className='deck-label !text-cyan-200/80'>Welcome to</div>
         <h2 className='font-display text-3xl font-bold uppercase leading-none tracking-[0.08em] text-white'>
-          Instagib Arena
+          Lined
         </h2>
         <p className='font-display text-sm font-semibold uppercase tracking-[0.24em] text-white/80'>
           One railgun. One shot. Pure movement.

@@ -1,7 +1,7 @@
 import type { ArenaMap } from '../arena-map-data';
 import { B, C, shell, slab, spawnAt, steps, type MapBox } from './kit';
 
-// "Lounge" — the Ratz Instagib homage: you are a rat in a bright open-plan
+// "Lounge" — the Ratz Lined homage: you are a rat in a bright open-plan
 // living room + kitchen at 10× scale (1 real cm ≈ 10 cm here), 96 × 72 m,
 // ceiling at 30 m. Furniture is terrain; every piece is a step to the next.
 //

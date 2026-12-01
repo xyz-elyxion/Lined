@@ -1,4 +1,4 @@
-# Instagib Arena — Roadmap
+# Lined — Roadmap
 
 A living, phased plan. Each phase is shippable on its own and ordered so earlier
 work de-risks later work. Dates are intentionally omitted; sequence matters more
@@ -42,7 +42,7 @@ than calendar. Checkboxes track intent, not commitment.
 The spine everything else hangs off. Spec in
 [`docs/progression.md`](./progression.md).
 
-- [x] `instagib_stats` extended with `total_xp`, `level`, `credits`, `unlocked`,
+- [x] `lined_stats` extended with `total_xp`, `level`, `credits`, `unlocked`,
       `equipped` via additive `ALTER TABLE` guards (no migration framework).
 - [x] Server-side XP formula from the clamped match delta + XP curve
       (`floor(100·n^1.5)`); `POST /api/stats` returns `xpGained`, `level`,
@@ -92,7 +92,7 @@ Spec (as built) in [`docs/progression.md`](./progression.md).
 
 ## Phase 3 — Competitive layer
 
-- [x] **Leaderboard time windows** — All-time / Weekly / Daily (`instagib_period_stats`),
+- [x] **Leaderboard time windows** — All-time / Weekly / Daily (`lined_period_stats`),
       sortable by kills / wins / accuracy, with your own rank pinned and an
       accuracy min-games floor.
 - [x] **Ranked Duel** — Elo rating (provisional for the first 5 games, diminishing
@@ -123,7 +123,7 @@ always available.
       fresh cosmetic set each season.
 - [ ] New maps + a community map format; revisit a map editor / Steam-Workshop-
       style sharing if population supports it.
-- [ ] New modes (CTF-instagib, Last-Man-Standing, Gun-Game-style ladder).
+- [ ] New modes (CTF-lined, Last-Man-Standing, Gun-Game-style ladder).
 
 ---
 

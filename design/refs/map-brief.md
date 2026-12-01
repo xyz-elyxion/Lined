@@ -15,7 +15,7 @@ brighter, more readable, with a clear identity per map.
 - **No step-up.** A player cannot walk up even a 0.2 m lip; every rise is a jump. Stairs are
   "jump-steps" (risers ≤ 1.2 m, `steps()` in `src/game/maps/kit.ts`). Keep travel routes
   free of accidental 0.1–0.9 m lips.
-- Instagib railgun: one hit kills, 1.2 s cooldown, 200 m range, rails pass through anything
+- Lined railgun: one hit kills, 1.2 s cooldown, 200 m range, rails pass through anything
   that is not a collision box.
 - Up to 8 players in FFA/TDM (TDM uses the same spawn list — no team sides). Duel is 1v1.
 
@@ -30,7 +30,7 @@ into 3–4 play tiers — see `design/refs/ratz/`)
 ## Layout principles
 1. **Zones, not a box.** Divide the volume into 4–7 readable zones (rooms, courts, towers,
    yards) with 2–3 connections each. Use full-height or ≥ 3 m tall solids to break sight.
-   Long rail lanes (40–60 m) must exist — they are the fun of instagib — but each one is
+   Long rail lanes (40–60 m) must exist — they are the fun of lined — but each one is
    broken by partial cover and has a flank.
 2. **Verticality with purpose.** Each tier is a real place to fight from, not a ledge. At
    least ~30 % of the raised top area should be mid-tier (4.5–7 m) or higher.

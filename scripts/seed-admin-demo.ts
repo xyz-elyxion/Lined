@@ -8,7 +8,7 @@
 // concurrency samples. Deterministic (fixed PRNG seed).
 //
 //   PORT=8795 DATA_DIR=/tmp/ig-demo ADMIN_USERNAMES=opsdeck npx tsx server/index.ts   # creates the schema
-//   npx tsx scripts/seed-admin-demo.ts /tmp/ig-demo/instagib.sqlite
+//   npx tsx scripts/seed-admin-demo.ts /tmp/ig-demo/lined.sqlite
 //
 // Refuses any path under the repo's ./data directory.
 
@@ -30,7 +30,7 @@ if (abs.startsWith(path.resolve('data') + path.sep)) {
 }
 const db = new Database(abs);
 db.pragma('journal_mode = WAL');
-if (!db.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'instagib_items'`).get()) {
+if (!db.prepare(`SELECT 1 FROM sqlite_master WHERE name = 'lined_items'`).get()) {
   console.error('no schema yet — boot the server once with DATA_DIR pointing here first');
   process.exit(1);
 }
@@ -72,18 +72,18 @@ const HANDLES = [
 const nameFor = (i: number) => (i < HANDLES.length ? HANDLES[i] : `${HANDLES[i % HANDLES.length]}${i}`);
 
 const st = {
-  user: db.prepare(`INSERT OR IGNORE INTO instagib_users (id, username, username_lower, pw_hash, pw_salt, created_at) VALUES (?,?,?,?,?,?)`),
-  stats: db.prepare(`INSERT OR REPLACE INTO instagib_stats (player_id, user_name, total_kills, total_deaths, total_games, total_wins, headshots, shots_fired, shots_hit,
+  user: db.prepare(`INSERT OR IGNORE INTO lined_users (id, username, username_lower, pw_hash, pw_salt, created_at) VALUES (?,?,?,?,?,?)`),
+  stats: db.prepare(`INSERT OR REPLACE INTO lined_stats (player_id, user_name, total_kills, total_deaths, total_games, total_wins, headshots, shots_fired, shots_hit,
                      best_accuracy, best_kill_streak, created_at, updated_at, total_xp, level, credits, free_rolls, econ_v3)
                      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`),
-  audit: db.prepare(`INSERT INTO instagib_audit (ts, event, actor_id, actor_name, target_id, detail, ip) VALUES (?,?,?,?,?,?, '')`),
-  item: db.prepare(`INSERT INTO instagib_items (uid, owner_id, def, mint, quality, attrs, origin, tradable, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
-  feedback: db.prepare(`INSERT INTO instagib_feedback (ts, player_id, player_name, type, title, body, status, updated_at) VALUES (?,?,?,?,?,?,?,?)`),
-  code: db.prepare(`INSERT OR REPLACE INTO instagib_codes (code, reward, note, max_uses, uses, expires_at, min_level, active, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`),
-  redeem: db.prepare(`INSERT OR IGNORE INTO instagib_code_redemptions (code, player_id, at) VALUES (?,?,?)`),
-  conc: db.prepare(`INSERT OR REPLACE INTO instagib_concurrency (ts, online, in_match, rooms) VALUES (?,?,?,?)`),
+  audit: db.prepare(`INSERT INTO lined_audit (ts, event, actor_id, actor_name, target_id, detail, ip) VALUES (?,?,?,?,?,?, '')`),
+  item: db.prepare(`INSERT INTO lined_items (uid, owner_id, def, mint, quality, attrs, origin, tradable, state, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)`),
+  feedback: db.prepare(`INSERT INTO lined_feedback (ts, player_id, player_name, type, title, body, status, updated_at) VALUES (?,?,?,?,?,?,?,?)`),
+  code: db.prepare(`INSERT OR REPLACE INTO lined_codes (code, reward, note, max_uses, uses, expires_at, min_level, active, created_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)`),
+  redeem: db.prepare(`INSERT OR IGNORE INTO lined_code_redemptions (code, player_id, at) VALUES (?,?,?)`),
+  conc: db.prepare(`INSERT OR REPLACE INTO lined_concurrency (ts, online, in_match, rooms) VALUES (?,?,?,?)`),
 };
-db.exec(`CREATE TABLE IF NOT EXISTS instagib_concurrency (ts INTEGER PRIMARY KEY, online INTEGER NOT NULL, in_match INTEGER NOT NULL, rooms INTEGER NOT NULL)`);
+db.exec(`CREATE TABLE IF NOT EXISTS lined_concurrency (ts INTEGER PRIMARY KEY, online INTEGER NOT NULL, in_match INTEGER NOT NULL, rooms INTEGER NOT NULL)`);
 
 // ── Items ────────────────────────────────────────────────────────────────────
 const mintNo = new Map<string, number>();
@@ -293,6 +293,6 @@ const tx = db.transaction(() => {
 });
 tx();
 
-const m = db.prepare(`SELECT COUNT(*) AS n FROM instagib_audit WHERE event = 'match'`).get() as { n: number };
-const it = db.prepare(`SELECT COUNT(*) AS n FROM instagib_items`).get() as { n: number };
+const m = db.prepare(`SELECT COUNT(*) AS n FROM lined_audit WHERE event = 'match'`).get() as { n: number };
+const it = db.prepare(`SELECT COUNT(*) AS n FROM lined_items`).get() as { n: number };
 console.log(`seeded ${PLAYERS} players, ${m.n} matches, ${it.n} items, 7d of concurrency → ${abs}`);

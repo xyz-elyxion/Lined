@@ -1,7 +1,7 @@
 # Deployment
 
-Instagib Arena ships as **one Node process** that serves the built client, the
-stats API, and the `/ws/instagib` game socket on a single port (default
+Lined ships as **one Node process** that serves the built client, the
+stats API, and the `/ws/lined` game socket on a single port (default
 `8787`). There's nothing else to run — no separate API tier, no external
 services. Put a TLS terminator / reverse proxy in front and you're live.
 
@@ -18,8 +18,8 @@ only (`tsx` is a runtime dep — the server runs `node --import tsx server/index
 in `dist/`, `server/`, and the THREE-free shared modules under `src/game/`.
 
 ```bash
-docker build -t instagib-arena .
-docker run -p 8787:8787 -v "$PWD/data:/app/data" instagib-arena
+docker build -t lined .
+docker run -p 8787:8787 -v "$PWD/data:/app/data" lined
 ```
 
 The image uses Node 24 LTS on Debian 13, removes npm/Yarn from the runtime, and
@@ -35,7 +35,7 @@ To configure, pass env vars with `-e`, e.g.:
 ```bash
 docker run -p 8787:8787 -v "$PWD/data:/app/data" \
   -e APP_BASE_URL=https://arena.example.com \
-  instagib-arena
+  lined
 ```
 
 ---
@@ -44,7 +44,7 @@ docker run -p 8787:8787 -v "$PWD/data:/app/data" \
 
 Terminate TLS at a reverse proxy and forward to the container/process on
 `localhost:8787`. The game uses a WebSocket on the **same origin** as the page
-(`/ws/instagib`), so the proxy must let that connection upgrade.
+(`/ws/lined`), so the proxy must let that connection upgrade.
 
 ### Caddy (recommended — WS upgrades are automatic)
 
@@ -55,12 +55,12 @@ arena.example.com {
 ```
 
 Caddy provisions TLS automatically and proxies WebSocket upgrades transparently,
-so `/ws/instagib` just works — no extra config.
+so `/ws/lined` just works — no extra config.
 
 ### nginx
 
 You must explicitly forward the `Upgrade` / `Connection` headers on the WS path
-(`location /ws/instagib { proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_http_version 1.1; proxy_pass http://localhost:8787; }`),
+(`location /ws/lined { proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_http_version 1.1; proxy_pass http://localhost:8787; }`),
 otherwise the game socket fails to connect.
 
 When fronting the app with a real domain, set `APP_BASE_URL` (see below) to that
@@ -70,7 +70,7 @@ HTTPS origin so the WebSocket origin allow-list accepts your browser clients.
 
 ## 3. Railway (recommended PaaS)
 
-Instagib Arena is an ideal fit for Railway: one always-on container with
+Lined is an ideal fit for Railway: one always-on container with
 WebSockets, a persistent volume, and a free HTTPS domain. The repo ships a
 [`railway.json`](../railway.json) that builds from the `Dockerfile` and
 health-checks `/api/health`.
@@ -101,7 +101,7 @@ health-checks `/api/health`.
 **Notes**
 
 - Railway injects `PORT`; the server already binds to it — no port config needed.
-- WebSockets + TLS are handled at Railway's edge, so `/ws/instagib` works on the
+- WebSockets + TLS are handled at Railway's edge, so `/ws/lined` works on the
   generated domain with no extra setup.
 - Use a plan where the service **does not sleep** — a sleeping multiplayer server
   means dead lobbies (idle-sleep is a hobby-tier behavior).
@@ -129,7 +129,7 @@ file.
 | `PORT`          | `8787`                     | Port the Node server listens on (set this to the PaaS-injected port).                            |
 | `HOST`          | `0.0.0.0` (prod)           | Bind address.                                                                                     |
 | `DATA_DIR`      | `./data`                   | Directory for runtime data (the SQLite DB). Point this at your mounted volume if not `/app/data`.|
-| `DATABASE_PATH` | `./data/instagib.sqlite`   | Explicit DB file path (overrides `DATA_DIR`).                                                     |
+| `DATABASE_PATH` | `./data/lined.sqlite`   | Explicit DB file path (overrides `DATA_DIR`).                                                     |
 | `APP_BASE_URL`  | _(unset)_                  | Exact public origin for browser writes and WebSockets. When set, other origins are rejected. |
 | `TRUST_PROXY_HOPS` | `1` on Railway, `0` elsewhere | Trusted ingress count; XFF proxies count from the right. The backend must be reachable only through those proxies. |
 | `TRUST_PROXY_HEADER` | `x-real-ip` on Railway, `x-forwarded-for` elsewhere | Railway overwrites the visitor IP in `X-Real-IP`; other proxies use the configured XFF chain. |
@@ -141,12 +141,12 @@ file.
 ## Proxy identity and security checks
 
 Railway overrides a Docker image's entrypoint when a start command is configured.
-The command in `railway.json` explicitly invokes `instagib-entrypoint` so existing
+The command in `railway.json` explicitly invokes `lined-entrypoint` so existing
 volume ownership is prepared and the game process runs as the unprivileged Node user.
 
 For Cloudflare → Railway → game server, Railway is the one trusted immediate
 proxy. A production check on 2026-09-29 verified that Railway overwrites
-`X-Real-IP` to the visitor's address on both `instagib.win` and the public
+`X-Real-IP` to the visitor's address on both `lined.win` and the public
 Railway URL, even when the caller supplies another value. This is the shared
 identity source for HTTP, WebSockets and game rewards. Railway's XFF chain also
 contains another edge address, so selecting its rightmost value gives the wrong

@@ -14,7 +14,7 @@ export function readMenuPrefs(): { lowSpec: boolean; reducedEffects: boolean } {
   }
   let lowSpec = false;
   try {
-    const raw = window.localStorage.getItem('instagib-settings-v2');
+    const raw = window.localStorage.getItem('lined-settings-v2');
     if (raw) {
       const s = JSON.parse(raw) as { lowSpec?: unknown; reducedEffects?: unknown };
       if (typeof s.lowSpec === 'boolean') lowSpec = s.lowSpec;

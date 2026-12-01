@@ -12,7 +12,7 @@ export function apiFetch(path: string, options?: RequestInit): Promise<Response>
 }
 
 export function gameServerUrl(): string {
-  const url = new URL('/ws/instagib', backendOrigin || window.location.origin);
+  const url = new URL('/ws/lined', backendOrigin || window.location.origin);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   return url.href;
 }

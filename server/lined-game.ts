@@ -1,7 +1,7 @@
-// Instagib Arena — authoritative game server, in-process with the Next app.
+// Lined — authoritative game server, in-process with the Next app.
 //
-// Served at `/ws/instagib` on the main app port so it rides the existing
-// Cloudflare tunnel (wss://<domain>/ws/instagib) — no separate port/process.
+// Served at `/ws/lined` on the main app port so it rides the existing
+// Cloudflare tunnel (wss://<domain>/ws/lined) — no separate port/process.
 //
 // ROOMS: every match is a Room. A socket is either a "lister" (browsing the
 // lobby) or "in" exactly one room. Quick-match drops you into an open public
@@ -123,7 +123,7 @@ const RESPAWN_HIDE_MS = KILLCAM_DURATION_SEC * 1000;
 // Both reshape pickSpawn's distance score (values are in "metres of safety").
 const SPAWN_VIEW_RANGE = 50; // m: a threat's aim endangers a spawn within this (covers the maps)
 const SPAWN_VIEW_DOT = 0.55; // cos(~57°): past this, the spawn is "in their crosshair"
-// Safety cost (m-equiv) for a dead-centre aim. This is INSTAGIB — the rail is
+// Safety cost (m-equiv) for a dead-centre aim. This is LINED — the rail is
 // hitscan, so a crosshair-line spawn is just as lethal at 40m as at 5m. So the
 // penalty barely falls off with range (mild 0.5 floor), and it's set ABOVE the
 // max recent-spawn penalty so the anti-camp avoidance can't be out-voted by the
@@ -692,7 +692,7 @@ function rayAabb(
   return tmin < 0 ? 0 : tmin;
 }
 
-export function attachInstagibWs(wss: WebSocketServer) {
+export function attachLinedWs(wss: WebSocketServer) {
   const controlHits = new RateLimiter(30, 10_000);
   const clients = new Map<ClientId, ClientRecord>();
   const sendPayload = (socket: WebSocket, data: string | Uint8Array) => {
@@ -958,7 +958,7 @@ export function attachInstagibWs(wss: WebSocketServer) {
 
   // Anti-aimbot heuristic: feed each resolved shot (hit/miss + headshot) into a
   // rolling, decayed window and flag a shooter whose accuracy is statistically
-  // impossible for a human in one-shot instagib. Thresholds are deliberately
+  // impossible for a human in one-shot lined. Thresholds are deliberately
   // extreme (no real player sustains >95% hit-rate or >90% headshots) so legit
   // aces are never flagged; a flagged shooter has frags throttled (see below).
   const recordAim = (s: ClientRecord, hit: boolean, headshot: boolean) => {
@@ -971,7 +971,7 @@ export function attachInstagibWs(wss: WebSocketServer) {
       const outlier = hr > 0.95 || hsr > 0.9;
       if (outlier && !s.aimFlagged) {
         console.warn(
-          `[instagib] aim outlier ${s.id} (${s.name}): hitRate=${hr.toFixed(2)} hsRate=${hsr.toFixed(2)} — throttling frags`,
+          `[lined] aim outlier ${s.id} (${s.name}): hitRate=${hr.toFixed(2)} hsRate=${hsr.toFixed(2)} — throttling frags`,
         );
       }
       s.aimFlagged = outlier;
@@ -1051,7 +1051,7 @@ export function attachInstagibWs(wss: WebSocketServer) {
         killWeight: c.mKills > 0 ? c.mKillWeight / c.mKills : 1,
       });
     } catch (err) {
-      console.error('[instagib] recordMatch failed', err);
+      console.error('[lined] recordMatch failed', err);
       return false;
     }
     logEvent({
@@ -1084,7 +1084,7 @@ export function attachInstagibWs(wss: WebSocketServer) {
       try {
         addStrangeKills(c.playerId, c.strangeUids, strangeKills);
       } catch (err) {
-        console.error('[instagib] addStrangeKills failed', err);
+        console.error('[lined] addStrangeKills failed', err);
       }
     }
     // Keep the killcam card's level in step with the account's real level.
@@ -2200,7 +2200,7 @@ export function attachInstagibWs(wss: WebSocketServer) {
         const eq = resolveEquipped(playerId);
         applyLooks(record, eq.looks, eq.strangeUids);
       } catch (err) {
-        console.error('[instagib] resolveEquipped failed', err);
+        console.error('[lined] resolveEquipped failed', err);
       }
     }
     clients.set(id, record);

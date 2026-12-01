@@ -51,7 +51,7 @@ the backbone and doubles the ops surface. Options:
   simplest for one stateful process: Caddy for HTTPS/WS + the ACME cert, the
   same cert files handed to the QUIC endpoint (`WT_CERT_FILE`/`WT_KEY_FILE`).
 - Either way Cloudflare can't proxy arbitrary UDP (Spectrum is paid): serve
-  the WebTransport endpoint on a DNS-only hostname (e.g. `rt.instagib.win`)
+  the WebTransport endpoint on a DNS-only hostname (e.g. `rt.lined.win`)
   via `PUBLIC_WT_URL`, keep the site/WS behind Cloudflare.
 
 ## 1. The ceiling: TCP head-of-line blocking
