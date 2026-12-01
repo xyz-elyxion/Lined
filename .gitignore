@@ -4,6 +4,8 @@ node_modules/
 # build output
 dist/
 .vite/
+desktop/build/
+desktop-out/
 
 # runtime data (SQLite stats DB lives here)
 data/

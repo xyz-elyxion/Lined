@@ -1,0 +1,55 @@
+name: Desktop (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/desktop.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Build the client
+        run: |
+          npm ci
+          npm run build
+      - name: Build the shell
+        run: |
+          cmake -S desktop -B desktop/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build desktop/build --config Release
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "desktop-out"
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          $exe = Get-ChildItem -Path desktop/build -Filter lined.exe -Recurse | Select-Object -First 1
+          if (-not $exe) { throw "lined.exe was not produced" }
+          Copy-Item $exe.FullName "$out/lined.exe"
+          $loader = Get-ChildItem -Path desktop/build -Filter WebView2Loader.dll -Recurse | Select-Object -First 1
+          if (-not $loader) { throw "WebView2Loader.dll was not produced" }
+          Copy-Item $loader.FullName "$out/WebView2Loader.dll"
+          Copy-Item dist "$out/dist" -Recurse
+          Compress-Archive -Path "$out/*" -DestinationPath "lined-windows-x64.zip" -Force
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lined-windows-x64
+          path: lined-windows-x64.zip
+          if-no-files-found: error

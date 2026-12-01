@@ -127,6 +127,26 @@ CDN in front of it; the WebSocket rides the same origin. See
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) for the Railway + Cloudflare setup
 the live site runs on.
 
+### Desktop app (Windows `.exe`)
+
+`desktop/` builds `lined.exe`: a native C++ shell that hosts the game in the
+Edge WebView2 control (part of Windows, no Electron and no bundled Chromium). It
+serves the built client from a loopback port and opens a chrome-less window.
+
+```bash
+npm run build
+cmake -S desktop -B desktop/build -DCMAKE_BUILD_TYPE=Release
+cmake --build desktop/build --config Release
+```
+
+Ship `lined.exe`, `WebView2Loader.dll` and `dist/` together.
+[`.github/workflows/desktop.yml`](.github/workflows/desktop.yml) builds that
+layout and uploads it as the `lined-windows-x64` artifact. A desktop build plays
+what the client can host on its own (solo vs bots, training, settings, locker);
+accounts, leaderboards and multiplayer need the Node server, so start one and
+launch with `--server-url http://localhost:5173`. See
+[`desktop/README.md`](desktop/README.md).
+
 ---
 
 ## Controls
