@@ -1,0 +1,32 @@
+appId: win.lined.desktop
+productName: Lined
+copyright: Copyright © Lined
+
+directories:
+  output: release
+  buildResources: build
+
+# The app is two files plus the client bundle that the root build produces.
+files:
+  - main.js
+  - static-server.js
+  - package.json
+
+extraResources:
+  - from: ../dist
+    to: dist
+
+artifactName: lined-${version}-windows-${arch}.${ext}
+
+win:
+  target:
+    - target: zip
+      arch:
+        - x64
+  # No code signing certificate: the zip is downloaded and unblocked by hand.
+  verifyUpdateCodeSignature: false
+
+linux:
+  target:
+    - dir
+  category: Game

@@ -129,23 +129,24 @@ the live site runs on.
 
 ### Desktop app (Windows `.exe`)
 
-`desktop/` builds `lined.exe`: a native C++ shell that hosts the game in the
-Edge WebView2 control (part of Windows, no Electron and no bundled Chromium). It
-serves the built client from a loopback port and opens a chrome-less window.
+`desktop/` is an Electron app that packages the client into its own window with
+its own Chromium, so it needs nothing installed on the machine. It serves the
+built client from a loopback port, which keeps the client's relative `/api` and
+`/ws/lined` URLs working as usual.
 
 ```bash
 npm run build
-cmake -S desktop -B desktop/build -DCMAKE_BUILD_TYPE=Release
-cmake --build desktop/build --config Release
+cd desktop && npm install
+npm start                                    # run from the repo
+npx electron-builder --win --x64 --config electron-builder.yml   # zip for Windows
 ```
 
-Ship `lined.exe`, `WebView2Loader.dll` and `dist/` together.
-[`.github/workflows/desktop.yml`](.github/workflows/desktop.yml) builds that
-layout and uploads it as the `lined-windows-x64` artifact. A desktop build plays
-what the client can host on its own (solo vs bots, training, settings, locker);
-accounts, leaderboards and multiplayer need the Node server, so start one and
-launch with `--server-url http://localhost:5173`. See
-[`desktop/README.md`](desktop/README.md).
+[`.github/workflows/desktop.yml`](.github/workflows/desktop.yml) builds that zip
+on `windows-latest` and uploads it as the `lined-windows-x64` artifact. Without a
+game server the desktop app plays what the client can host on its own (solo vs
+bots, training, settings, locker); accounts, leaderboards and multiplayer need
+the Node server, so start one and launch with `--server-url http://localhost:5173`.
+See [`desktop/README.md`](desktop/README.md).
 
 ---
 
