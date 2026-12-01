@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "http_server.h"
+#include "log.h"
 #include "threads.h"
 
 #ifdef _WIN32
@@ -46,8 +47,10 @@ std::wstring widen(const std::string& value) {
 #endif
 
 void report(const std::string& message) {
+  log_line("error: " + message);
 #ifdef _WIN32
-  MessageBoxW(nullptr, widen(message).c_str(), L"Lined", MB_ICONERROR | MB_OK);
+  const std::string detail = message + "\n\nLog: " + log_file_path();
+  MessageBoxW(nullptr, widen(detail).c_str(), L"Lined", MB_ICONERROR | MB_OK);
 #else
   std::fprintf(stderr, "lined: %s\n", message.c_str());
 #endif
@@ -139,6 +142,8 @@ bool parse_args(const std::vector<std::string>& args, Options* options, std::str
 }  // namespace
 
 int lined_main(const std::vector<std::string>& args) {
+  log_open(log_file_path());
+
   Options options;
   std::string error;
   if (!parse_args(args, &options, &error)) {
@@ -163,6 +168,7 @@ int lined_main(const std::vector<std::string>& args) {
 
   std::printf("Lined is running at %s\n", url.c_str());
   std::fflush(stdout);
+  log_line("serving " + url);
 
   if (options.serve_only) {
     std::printf("Press Ctrl+C to stop.\n");

@@ -13,3 +13,5 @@ int main(int argc, char** argv) {
 }
 
 bool platform_show(const std::string&, const Options&, std::string*) { return false; }
+
+std::string log_file_path() { return std::string(); }  // stderr is enough here

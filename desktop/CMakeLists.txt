@@ -17,6 +17,7 @@ endif()
 set(LINED_SOURCES
   src/desktop_app.cpp
   src/http_server.cpp
+  src/log.cpp
 )
 
 if(WIN32)

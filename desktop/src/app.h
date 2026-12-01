@@ -4,8 +4,7 @@
 #include <vector>
 
 // Options accepted by the shell. `lined --help` prints the same set.
-struct Options {
-  std::string root;            // directory of built client files to serve
+struct Options {  std::string root;            // directory of built client files to serve
   std::string server_url;      // load an already-running server instead
   bool browser = false;        // skip the embedded window
   bool serve_only = false;     // print the URL and serve; no window/browser

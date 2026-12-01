@@ -10,6 +10,8 @@
 #include <string>
 #include <system_error>
 
+#include "log.h"
+
 #ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
@@ -107,7 +109,9 @@ bool send_all(std::intptr_t fd, const char* data, std::size_t size) {
 
 void respond(std::intptr_t fd, int status, const char* content_type, const std::string& body, bool head,
              const char* cache_control) {
-  const char* reason = status == 200 ? "OK" : status == 404 ? "Not Found" : "Forbidden";
+  const char* reason = status == 200 ? "OK" : status == 404 ? "Not Found" :
+                       status == 503 ? "Service Unavailable" : "Forbidden";
+  log_line("http -> " + std::to_string(status));
   std::string headers = "HTTP/1.1 " + std::to_string(status) + " " + reason + "\r\n";
   headers += std::string("Content-Type: ") + content_type + "\r\n";
   headers += "Content-Length: " + std::to_string(body.size()) + "\r\n";
@@ -151,6 +155,7 @@ void serve_connection(const std::string& root_dir, std::intptr_t fd) {
 
   const std::string method = line.substr(0, first_space);
   const bool head = method == "HEAD";
+  log_line("http " + line.substr(0, second_space));
   if (method != "GET" && !head) {
     respond(fd, 403, "text/plain; charset=utf-8", "method not allowed\n", false, "no-store");
     return;
