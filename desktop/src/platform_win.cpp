@@ -116,6 +116,7 @@ struct WindowState {
   bool webview_ready = false;
   bool webview_failed = false;
   std::string failure;
+  std::wstring message;  // painted instead of "Loading Lined..." on the fallback window
 };
 
 #if defined(LINED_HAVE_WEBVIEW2)
@@ -307,7 +308,13 @@ LRESULT CALLBACK window_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lpar
       GetClientRect(hwnd, &client);
       SetBkMode(dc, TRANSPARENT);
       SetTextColor(dc, RGB(196, 204, 216));
-      DrawTextW(dc, L"Loading Lined\u2026", -1, &client, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+      if (state && !state->message.empty()) {
+        RECT box = client;
+        InflateRect(&box, -40, -40);
+        DrawTextW(dc, state->message.c_str(), -1, &box, DT_CENTER | DT_VCENTER | DT_WORDBREAK);
+      } else {
+        DrawTextW(dc, L"Loading Lined\u2026", -1, &client, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+      }
       EndPaint(hwnd, &paint);
       return 0;
     }
@@ -401,7 +408,11 @@ bool run_webview(const std::string& url, const Options& options, std::string* fa
   UpdateWindow(hwnd);
   SetTimer(hwnd, kWatchdogTimer, kWatchdogMs, nullptr);
 
-  const std::wstring profile = app_data_dir(L"WebView2", true);
+  std::wstring profile = app_data_dir(L"WebView2", true);
+  if (!profile.empty() && GetFileAttributesW(profile.c_str()) == INVALID_FILE_ATTRIBUTES) {
+    log_line("webview2: profile directory is missing, asking for the default one");
+    profile.clear();
+  }
   log_line("webview2: profile " + narrow(profile));
   auto* handler = new EnvironmentHandler(&state, widen(url));
   const HRESULT created = create_environment(nullptr, profile.empty() ? nullptr : profile.c_str(), nullptr, handler);
@@ -483,6 +494,46 @@ bool run_edge_app(const std::string& url, const Options& options) {
   return true;
 }
 
+// Last resort: a window that explains what failed while the game opens in the
+// default browser, so the shell never vanishes without a trace.
+bool run_fallback_window(const std::string& url, const Options& options, const std::wstring& message) {
+  WNDCLASSEXW window_class{};
+  window_class.cbSize = sizeof(window_class);
+  window_class.style = CS_HREDRAW | CS_VREDRAW;
+  window_class.lpfnWndProc = window_proc;
+  window_class.hInstance = GetModuleHandleW(nullptr);
+  window_class.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+  window_class.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+  window_class.lpszClassName = kClassName;
+  RegisterClassExW(&window_class);  // already registered by the WebView2 path
+
+  RECT frame{0, 0, options.width, options.height};
+  AdjustWindowRect(&frame, WS_OVERLAPPEDWINDOW, FALSE);
+  WindowState state;
+  state.message = message;
+  HWND hwnd = CreateWindowExW(0, kClassName, L"Lined", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
+                              frame.right - frame.left, frame.bottom - frame.top, nullptr, nullptr,
+                              window_class.hInstance, nullptr);
+  if (!hwnd) {
+    log_result("window: CreateWindowEx (fallback)", static_cast<long>(GetLastError()));
+    return false;
+  }
+  state.hwnd = hwnd;
+  SetWindowLongPtrW(hwnd, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&state));
+  ShowWindow(hwnd, SW_SHOW);
+  UpdateWindow(hwnd);
+
+  log_line("opening the default browser");
+  ShellExecuteW(nullptr, L"open", widen(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+
+  MSG message_loop;
+  while (GetMessageW(&message_loop, nullptr, 0, 0) > 0) {
+    TranslateMessage(&message_loop);
+    DispatchMessageW(&message_loop);
+  }
+  return true;
+}
+
 }  // namespace
 
 std::string log_file_path() {
@@ -505,11 +556,16 @@ bool platform_show(const std::string& url, const Options& options, std::string* 
 
   if (run_edge_app(url, options)) return true;
 
+  // Neither embedded view nor Edge worked: say so on screen and play in the
+  // browser rather than closing without a trace.
+  const std::wstring message =
+      L"Lined could not start its own window.\n\n" + widen(webview_error) +
+      L"\n\nPlaying in your default browser instead.\nClose this window to quit.\n\n" + widen(url) +
+      L"\nLog: " + widen(log_file_path());
+  if (run_fallback_window(url, options, message)) return true;
+
   if (error) {
-    *error = "Lined could not open its window. " + webview_error +
-             ". Install the Microsoft Edge WebView2 Runtime "
-             "(https://developer.microsoft.com/microsoft-edge/webview2/) and try again, "
-             "or start the server yourself and open the URL in a browser.";
+    *error = "Lined could not open any window. " + webview_error + " Open " + url + " in a browser";
   }
   return false;
 }

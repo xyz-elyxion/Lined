@@ -52,11 +52,12 @@ cmake --build desktop/build
 ## Troubleshooting
 
 Every step goes to a log: `%LOCALAPPDATA%\Lined\lined.log` on Windows, `stderr`
-elsewhere. If the window opens black and disappears, that file names the step
-that failed — the WebView2 runtime lookup, the controller, or the page load
-(with the `COREWEBVIEW2_WEB_ERROR_STATUS` name). The shell falls back to an Edge
-app window when the embedded view cannot start, and shows a dialog quoting the
-log when neither works. `--browser` skips both and uses the default browser.
+elsewhere. If the embedded view cannot start, the shell tries an Edge app window;
+if that fails too it keeps a window on screen that names the failing step — the
+WebView2 runtime lookup, the controller, or the page load (with the
+`COREWEBVIEW2_WEB_ERROR_STATUS` name) — quotes the log path, and opens the game
+in the default browser so it is still playable. `--browser` goes straight to the
+default browser.
 
 ## Packaging
 
