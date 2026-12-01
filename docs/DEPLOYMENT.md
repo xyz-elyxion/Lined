@@ -88,9 +88,11 @@ health-checks `/api/health`.
 4. **Generate a domain** (_Settings → Networking → Generate Domain_) and set
    `APP_BASE_URL` to that `https://…up.railway.app` origin (_Variables_) — it's
    the WebSocket origin allow-list.
-5. **Create your admin account** — register your own account first, then set
-   `ADMIN_USERNAMES` (_Variables_) to that existing handle and redeploy. Public
-   registration cannot claim a configured admin name. Promotion happens on boot.
+5. **Create your admin account** — the **first account to register** on a fresh
+   database is made admin automatically, so just sign up first. To add more
+   admins later, set `ADMIN_USERNAMES` (_Variables_) to those existing handles
+   and redeploy. Public registration cannot claim a configured admin name.
+   Promotion happens on boot.
 
 > **Critical: run exactly ONE instance.** The game server holds all room/match
 > state in memory and stats in local SQLite, so it must not be horizontally
@@ -133,7 +135,7 @@ file.
 | `APP_BASE_URL`  | _(unset)_                  | Exact public origin for browser writes and WebSockets. When set, other origins are rejected. |
 | `TRUST_PROXY_HOPS` | `1` on Railway, `0` elsewhere | Trusted ingress count; XFF proxies count from the right. The backend must be reachable only through those proxies. |
 | `TRUST_PROXY_HEADER` | `x-real-ip` on Railway, `x-forwarded-for` elsewhere | Railway overwrites the visitor IP in `X-Real-IP`; other proxies use the configured XFF chain. |
-| `ADMIN_USERNAMES` | _(unset)_                | Comma/space-separated admin usernames (case-insensitive). Existing accounts promoted on boot; configured names cannot register.   |
+| `ADMIN_USERNAMES` | _(unset)_                | Extra admin usernames (comma/space-separated, case-insensitive). Existing accounts promoted on boot; configured names cannot register. The first account on a fresh DB is already admin. |
 
 > `DATA_DIR` / `DATABASE_PATH` must resolve to your persistent volume. With the
 > Docker image's default `/app/data` volume, the defaults already do.

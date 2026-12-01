@@ -210,7 +210,10 @@ authRouter.post('/auth/register', async (req, res, next) => {
     createSession(token, id, Date.now());
     res.cookie(SESSION_COOKIE, token, sessionCookieOptions(req));
     logEvent({ event: 'register', actorId: id, actorName: username, ip: clientIp(req) });
-    res.json({ user: { username, isAdmin: false, isVerified: false } });
+    // The first account on a fresh DB is promoted to admin by createUser, so
+    // report the stored flags rather than assuming a fresh account is a player.
+    const acct = findUserById(id);
+    res.json({ user: { username, isAdmin: !!acct?.isAdmin, isVerified: !!acct?.isVerified } });
   } catch (err) {
     next(err);
   }

@@ -175,7 +175,7 @@ optional:
 | `DATA_DIR`      | `./data`           | Directory for runtime data (the SQLite DB).                    |
 | `DATABASE_PATH` | `./data/lined.sqlite` | Explicit DB file path (overrides `DATA_DIR`).           |
 | `APP_BASE_URL`  | _(unset)_          | Production WebSocket origin allow-list. When set, only browsers loading the app from this origin may open the game socket. Unset = same-origin only. |
-| `ADMIN_USERNAMES` | _(unset)_        | Comma-separated account names auto-promoted to admin.          |
+| `ADMIN_USERNAMES` | _(unset)_        | Extra account names auto-promoted to admin. The first account on a fresh DB is admin already. |
 
 ---
 

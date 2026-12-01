@@ -1416,7 +1416,18 @@ export function createUser(u: {
   email: string | null;
   createdAt: number;
 }): void {
-  insertUserStmt.run(u);
+  // The first account on a fresh database becomes admin. Whoever sets the game
+  // up registers before anyone else, and an empty install otherwise has nobody
+  // who can moderate it. Count + insert share one transaction so two racing
+  // first signups cannot both be "first"; every later account is a plain player
+  // until an existing admin promotes it.
+  const isFirst = sqlite.transaction(() => {
+    const n = (sqlite.prepare(`SELECT COUNT(*) AS n FROM lined_users`).get() as { n: number }).n;
+    insertUserStmt.run(u);
+    return n === 0;
+  })();
+  // setAdmin also grants the staff gear, the same as a manual promotion.
+  if (isFirst) setAdmin(u.id, true);
   // Starter bundle (credits + free rolls by level 1) — the same one-time
   // onboarding existing accounts got at the v3 reset. Never blocks registration.
   try {
@@ -1455,8 +1466,9 @@ export function setAdmin(id: string, value: boolean): boolean {
   return ok;
 }
 // Promote the configured ADMIN_USERNAMES to admin on boot (idempotent). Lets you
-// designate your account on Railway via an env var — register first, set the var,
-// redeploy. Returns the number of rows flipped.
+// designate an additional account via an env var — register first, set the var,
+// redeploy. (The very first account on a fresh DB is already admin — see
+// createUser.) Returns the number of rows flipped.
 export function syncAdminsFromEnv(usernamesLower: string[]): number {
   if (usernamesLower.length === 0) return 0;
   const ph = usernamesLower.map(() => '?').join(',');

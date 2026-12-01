@@ -254,6 +254,27 @@ test('legacy sessions migrate once and keep the existing browser token usable', 
     rmSync(legacyDir, { recursive: true, force: true });
   }
 });
+test('the first account on a fresh database is made admin; later accounts are not', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lined-first-admin-'));
+  const env = { ...process.env, DATA_DIR: dir, DATABASE_PATH: join(dir, 'lined.sqlite') };
+  try {
+    const boot = `
+      import assert from 'node:assert/strict';
+      const db = await import('./server/db.ts');
+      const { sqlite } = await import('./server/sqlite.ts');
+      const base = { pwHash: '', pwSalt: '', email: null, createdAt: Date.now() };
+      db.createUser({ ...base, id: 'first', username: 'FirstOwner', usernameLower: 'firstowner' });
+      assert.equal(db.findUserById('first')?.isAdmin, true);
+      db.createUser({ ...base, id: 'second', username: 'SecondPlayer', usernameLower: 'secondplayer' });
+      assert.equal(db.findUserById('second')?.isAdmin, false);
+      assert.equal(db.findUserById('first')?.isAdmin, true);
+      sqlite.close();
+    `;
+    execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', boot], { env });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 test('configured admins must already exist; public registration grants no admin role', async () => {
   const denied = await request('/auth/register', { username: 'UnclaimedAdmin', password: 'audit-password' });
   assert.equal(denied.status, 400);
