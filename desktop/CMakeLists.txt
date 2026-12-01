@@ -86,10 +86,16 @@ if(WIN32)
       message(FATAL_ERROR "WebView2 SDK headers not found in ${_wv2_include}")
     endif()
 
-    # compat/ holds the one Windows SDK header WebView2.h asks for by a
-    # case-sensitive name ("EventToken.h") that mingw ships as eventtoken.h.
-    target_include_directories(lined PRIVATE "${_wv2_include}" "${CMAKE_CURRENT_SOURCE_DIR}/compat")
+    target_include_directories(lined PRIVATE "${_wv2_include}")
     target_compile_definitions(lined PRIVATE LINED_HAVE_WEBVIEW2=1)
+
+    # WebView2.h includes "EventToken.h", which only the Windows SDK ships. mingw
+    # has it as eventtoken.h, so compat/ bridges the spelling there. It stays off
+    # the MSVC include path: on a case-insensitive file system the shim would
+    # shadow the real header and leave EventRegistrationToken undefined.
+    if(MINGW OR CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      target_include_directories(lined PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/compat")
+    endif()
 
     set(_wv2_loader "${LINED_WEBVIEW2_SDK}/build/native/${LINED_WEBVIEW2_ARCH}/WebView2Loader.dll")
     add_custom_command(TARGET lined POST_BUILD
