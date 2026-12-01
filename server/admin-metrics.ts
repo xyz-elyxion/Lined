@@ -609,14 +609,14 @@ export function recentMatchesByTime(limitRaw: number, before?: { ts: number; id:
 }
 
 // ── Player-journey funnel ───────────────────────────────────────────────────
-// Per UTC day and source (web / wavedash): the client-reported steps (menu →
+// Per UTC day and source (web / guest): the client-reported steps (menu →
 // match start → practice; see server/telemetry.ts), sign-ups and sign-ins,
 // and the server-recorded matches. `players` is distinct accounts, else
 // distinct networks for guests. Range clamped to 1..90 days.
 
 export type FunnelDay = {
   date: string;
-  src: 'web' | 'wavedash' | 'guest';
+  src: 'web' | 'guest';
   menu: number;
   matchStarts: number;
   practiceStarts: number;
@@ -645,27 +645,26 @@ export function getFunnel(daysRaw: number, now = Date.now()): FunnelDay[] {
        FROM lined_audit WHERE event = 'funnel' AND ts >= ? GROUP BY d, step, src`,
   ).all(from) as { d: number; step: string; src: string | null; n: number }[];
   for (const s of steps) {
-    const r = row(s.d, s.src === 'wavedash' ? 'wavedash' : 'web');
+    const r = row(s.d, 'web');
     if (s.step === 'menu') r.menu += s.n;
     else if (s.step === 'match_start') r.matchStarts += s.n;
     else if (s.step === 'practice_start') r.practiceStarts += s.n;
   }
   const signins = st(
-    `SELECT CAST(a.ts/${DAY_MS} AS INTEGER) AS d, a.event AS event,
-            CASE WHEN w.user_id IS NOT NULL THEN 'wavedash' ELSE 'web' END AS src, COUNT(*) AS n
-       FROM lined_audit a LEFT JOIN lined_wavedash_accounts w ON w.user_id = a.actor_id
-      WHERE a.event IN ('register', 'login') AND a.ts >= ? GROUP BY d, a.event, src`,
-  ).all(from) as { d: number; event: string; src: 'web' | 'wavedash'; n: number }[];
+    `SELECT CAST(a.ts/${DAY_MS} AS INTEGER) AS d, a.event AS event, COUNT(*) AS n
+       FROM lined_audit a
+      WHERE a.event IN ('register', 'login') AND a.ts >= ? GROUP BY d, a.event`,
+  ).all(from) as { d: number; event: string; n: number }[];
   for (const s of signins) {
-    const r = row(s.d, s.src);
+    const r = row(s.d, 'web');
     if (s.event === 'register') r.registrations += s.n;
     else r.logins += s.n;
   }
   const matches = st(
     `SELECT CAST(a.ts/${DAY_MS} AS INTEGER) AS d,
-            CASE WHEN a.actor_id = '' THEN 'guest' WHEN w.user_id IS NOT NULL THEN 'wavedash' ELSE 'web' END AS src,
+            CASE WHEN a.actor_id = '' THEN 'guest' ELSE 'web' END AS src,
             COUNT(*) AS n, COUNT(DISTINCT CASE WHEN a.actor_id <> '' THEN a.actor_id ELSE a.ip END) AS u
-       FROM lined_audit a LEFT JOIN lined_wavedash_accounts w ON w.user_id = a.actor_id
+       FROM lined_audit a
       WHERE a.event = 'match' AND a.ts >= ? GROUP BY d, src`,
   ).all(from) as { d: number; src: FunnelDay['src']; n: number; u: number }[];
   for (const m of matches) {

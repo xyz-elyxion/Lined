@@ -1,5 +1,4 @@
 import { apiFetch, gameServerUrl } from './backend';
-import { finishWavedashLoading, wavedashInviteCode } from './wavedash';
 import { trackStep } from './telemetry';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { memo } from 'react';
@@ -138,7 +137,7 @@ export type MatchConfig =
   // the server confirms which room/map we're spectating (Game adopts it then).
   | { mode: 'spectator'; mapId: string; serverUrl: string; roomId: string };
 
-// Same-origin on the website, or the configured backend for portal builds.
+// Same-origin, or a separate backend configured with VITE_BACKEND_URL.
 function defaultServerUrl(): string {
   if (typeof window === 'undefined') return 'ws://localhost:8787/ws/lined';
   return gameServerUrl();
@@ -316,7 +315,6 @@ const INITIAL_HUD: HudState = {
 };
 
 export default function LinedClient() {
-  useEffect(finishWavedashLoading, []);
   const auth = useAuth();
   const [loginOpen, setLoginOpen] = useState(false);
   // Every settings write keeps the legacy per-slot ids in step with `looks`.
@@ -363,10 +361,9 @@ export default function LinedClient() {
       typeof window !== 'undefined' && !window.localStorage.getItem('lined-onboarded');
     if (firstRun) setShowOnboarding(true);
 
-    // Wavedash forwards wvdsh_join through SDK launch params; the ordinary
-    // website uses ?join=. The server supplies the room's actual map.
+    // ?join=<room> on the URL joins that room; the server supplies its map.
     if (typeof window !== 'undefined') {
-      const code = wavedashInviteCode() ?? new URLSearchParams(window.location.search).get('join');
+      const code = new URLSearchParams(window.location.search).get('join');
       if (code && /^[A-Z0-9]{3,10}$/i.test(code)) {
         const url = new URL(window.location.href);
         url.searchParams.delete('join');
@@ -497,7 +494,6 @@ export default function LinedClient() {
 
   return (
     <>
-      {auth.platformError && <div role='alert' className='fixed top-0 inset-x-0 z-[80] bg-amber-950 px-4 py-2 text-center text-sm text-amber-100'>{auth.platformError}</div>}
       <Lobby
         key={auth.account?.username ?? 'guest'}
         settings={settings}
@@ -3522,7 +3518,6 @@ function Lobby({
             {account && (
               <AccountMenu
                 isAdmin={account.isAdmin}
-                wavedash={account.wavedash}
                 onStats={() => setStatsOpen(true)}
                 onSettings={() => openSettingsAt('controls')}
                 onAdmin={() => setAdminOpen(true)}

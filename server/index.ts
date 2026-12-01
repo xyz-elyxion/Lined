@@ -28,7 +28,7 @@ import { authRouter, adminUsernamesFromEnv } from './auth';
 import { adminApiTokenEnabled, adminRouter, setLiveCountsSource } from './admin';
 import { syncAdminsFromEnv } from './db';
 import { attachLinedWs } from './lined-game';
-import { allowedOrigin, clientIp, portalCors, protectApi } from './security';
+import { allowedOrigin, clientIp, protectApi } from './security';
 
 const LINED_WS_PATH = '/ws/lined';
 
@@ -93,7 +93,6 @@ app.use((_req, res, next) => {
 });
 
 app.use(cookieParser());
-app.use('/api', portalCors);
 app.use('/api', protectApi);
 app.use(express.json({ limit: '16kb', inflate: false }));
 

@@ -426,7 +426,7 @@ adminRouter.get('/metrics/cohorts', (req, res) => {
   res.json(getWeeklyCohorts(intParam(req.query.weeks, 8)));
 });
 
-// Player-journey funnel per day × source (web / wavedash / guest): menu →
+// Player-journey funnel per day × source (web / guest): menu →
 // match start → practice, sign-ups/sign-ins, recorded matches (?days=1..90).
 adminRouter.get('/metrics/funnel', (req, res) => {
   res.json({ funnel: getFunnel(intParam(req.query.days, 14)) });

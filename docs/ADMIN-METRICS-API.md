@@ -46,7 +46,7 @@ curl -H "X-Admin-Token: $ADMIN_API_TOKEN"        https://lined.win/api/admin/met
 | GET | `/api/admin/metrics/players` | `sort` (kills\|games\|level\|accuracy\|xp\|recent), `q`, `limit` (def 100) | Searchable player table |
 | GET | `/api/admin/metrics/weekly` | — | This week's challenge: participants, runs, winners, fastest clear, top kills, replays stored + bytes, map, fragLimit |
 | GET | `/api/admin/metrics/live` | — | `{online, inMatch, rooms}` right now (same as the public `/api/live`) |
-| GET | `/api/admin/metrics/funnel` | `days` (def 14, max 90) | Per day × source (`web`/`wavedash`/`guest`): menu views, match starts, practice-bot starts, registrations, sign-ins, recorded matches + distinct players |
+| GET | `/api/admin/metrics/funnel` | `days` (def 14, max 90) | Per day × source (`web`/`guest`): menu views, match starts, practice-bot starts, registrations, sign-ins, recorded matches + distinct players |
 ### Admin-session-only (token-only callers get `403 forbidden`)
 
 | Method | Path | Body |

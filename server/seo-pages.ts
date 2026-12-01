@@ -98,7 +98,7 @@ function render(p: Page): string {
 <meta property="og:url" content="${url}">
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.description)}">
-<meta property="og:image" content="${ORIGIN}/wavedash-cover.webp">
+<meta property="og:image" content="${ORIGIN}/social-cover.webp">
 <meta name="twitter:card" content="summary_large_image">
 <style>${STYLE}</style>
 </head>

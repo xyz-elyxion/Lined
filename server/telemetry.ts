@@ -13,7 +13,7 @@ import { clientIp } from './security';
 export const FUNNEL_STEPS = ['menu', 'match_start', 'practice_start'] as const;
 export type FunnelStep = (typeof FUNNEL_STEPS)[number];
 const MODES = ['online', 'solo', 'training', 'challenge', 'spectate', 'ranked'] as const;
-const SOURCES = ['web', 'wavedash'] as const;
+const SOURCES = ['web'] as const;
 
 export const telemetryRouter = Router();
 
